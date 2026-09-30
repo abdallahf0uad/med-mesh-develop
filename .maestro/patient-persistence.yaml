@@ -1,0 +1,74 @@
+appId: com.thamidmiah05.medmesh
+---
+# Patient Persistence Test
+# Signs up 3 patients in sequence, logs in as the doctor (created in doctor-signup),
+# verifies all 3 appear in Search Patients.
+# Relies on doctor-signup having run earlier in the suite (doctor profile must exist).
+
+- runFlow: subflows/open-app.yaml
+
+##############################
+# STEP 1: Sign up Patient 1 — Alice Johnson
+##############################
+- runFlow:
+    file: subflows/signup-patient.yaml
+    env:
+      FIRST_NAME: "Alice"
+      LAST_NAME: "Johnson"
+      DOB: "03/22/1990"
+      GENDER: "Female"
+      PHONE: "5551111111"
+- takeScreenshot: .maestro/screenshots/persistence-patient1-done
+
+##############################
+# STEP 2: Sign up Patient 2 — Bob Williams
+##############################
+- runFlow:
+    file: subflows/signup-patient.yaml
+    env:
+      FIRST_NAME: "Bob"
+      LAST_NAME: "Williams"
+      DOB: "07/15/1985"
+      GENDER: "Male"
+      PHONE: "5552222222"
+- takeScreenshot: .maestro/screenshots/persistence-patient2-done
+
+##############################
+# STEP 3: Sign up Patient 3 — Clara Martinez
+##############################
+- runFlow:
+    file: subflows/signup-patient.yaml
+    env:
+      FIRST_NAME: "Clara"
+      LAST_NAME: "Martinez"
+      DOB: "11/03/1995"
+      GENDER: "Female"
+      PHONE: "5553333333"
+- takeScreenshot: .maestro/screenshots/persistence-patient3-done
+
+##############################
+# STEP 4: Doctor Login
+##############################
+- tapOn: "Doctor Login"
+- waitForAnimationToEnd
+- assertVisible: "Enter Password"
+- tapOn: "Password"
+- inputText: "password"
+- hideKeyboard
+- tapOn: "Submit"
+- waitForAnimationToEnd
+
+- assertVisible: "Add Patient"
+- takeScreenshot: .maestro/screenshots/persistence-doctor-dashboard
+
+##############################
+# STEP 5: Search Patients — verify all 3 exist
+##############################
+- tapOn: "Search Patients"
+- waitForAnimationToEnd
+- assertVisible: "Search Patient"
+
+- assertVisible: "Alice Johnson"
+- assertVisible: "Bob Williams"
+- assertVisible: "Clara Martinez"
+- takeScreenshot: .maestro/screenshots/persistence-all-patients-found

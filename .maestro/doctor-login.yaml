@@ -1,0 +1,23 @@
+appId: com.thamidmiah05.medmesh
+---
+# Doctor Login Flow
+# Tests: onboarding → password prompt → doctor dashboard
+# Requires: doctor-signup.yaml has just run (doctor profile + password exist in DB)
+
+- runFlow: subflows/open-app.yaml
+- takeScreenshot: .maestro/screenshots/onboarding
+
+- assertVisible: "MedMesh"
+- assertVisible: "Doctor Login"
+- tapOn: "Doctor Login"
+- takeScreenshot: .maestro/screenshots/password-prompt
+
+- assertVisible: "Enter Password"
+- tapOn: "Password"
+- inputText: "password"
+- hideKeyboard
+- tapOn: "Submit"
+- waitForAnimationToEnd
+
+- assertVisible: "Add Patient"
+- takeScreenshot: .maestro/screenshots/dashboard

@@ -1,0 +1,79 @@
+appId: com.thamidmiah05.medmesh
+---
+# Reusable subflow: Sign up a patient.
+# Required env: FIRST_NAME, LAST_NAME, DOB, GENDER, PHONE
+# Assumes the app is already open (caller has run subflows/open-app.yaml or just finished
+# a previous flow that left us on the onboarding screen).
+
+- assertVisible: "Sign up Patient Profile"
+- tapOn: "Sign up Patient Profile"
+- waitForAnimationToEnd
+
+- assertVisible: "Add Patient"
+- tapOn: "Enter first name"
+- inputText: "${FIRST_NAME}"
+- hideKeyboard
+- tapOn: "Enter last name"
+- inputText: "${LAST_NAME}"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "MM/DD/YYYY"
+    direction: DOWN
+- tapOn: "MM/DD/YYYY"
+- inputText: "${DOB}"
+- hideKeyboard
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element: "Select Gender"
+    direction: DOWN
+    visibilityPercentage: 30
+- tapOn: "Select Gender"
+- tapOn: "${GENDER}"
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element: "(555) 123-4567"
+    direction: DOWN
+- tapOn: "(555) 123-4567"
+- inputText: "${PHONE}"
+- hideKeyboard
+- waitForAnimationToEnd
+
+- tapOn: "Continue"
+- waitForAnimationToEnd
+
+- runFlow:
+    when:
+      visible: "Error"
+    commands:
+      - takeScreenshot: .maestro/screenshots/subflow-patient-error
+      - tapOn: "OK"
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Missing Information"
+    commands:
+      - takeScreenshot: .maestro/screenshots/subflow-patient-missing
+      - tapOn: "OK"
+      - waitForAnimationToEnd
+
+# Patient-signup shows a success message then navigates to Create Password after ~1.5s.
+- extendedWaitUntil:
+    visible: "Create Password"
+    timeout: 10000
+- tapOn: "Enter your password"
+- eraseText: 20
+- inputText: "password123"
+- hideKeyboard
+- tapOn: "Confirm your password"
+- eraseText: 20
+- inputText: "password123"
+- hideKeyboard
+- tapOn: "Create Account"
+- waitForAnimationToEnd
+
+- assertVisible: "Successfully Added Patient"
+- tapOn: "Continue to Login"
+- waitForAnimationToEnd
+- assertVisible: "MedMesh"

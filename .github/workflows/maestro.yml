@@ -1,0 +1,92 @@
+name: Maestro E2E
+
+on:
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'src/**'
+      - '.maestro/**'
+      - 'app.json'
+      - 'package*.json'
+      - '.github/workflows/maestro.yml'
+  workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: 'Rebuild release APK even if one exists'
+        type: boolean
+        default: false
+
+concurrency:
+  group: maestro-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Maestro suite (self-hosted Mac, Pixel API 34)
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
+
+    env:
+      AVD_NAME: Pixel_API34
+      APK_PATH: android/app/build/outputs/apk/release/app-release.apk
+      EXPO_PUBLIC_E2E: '1'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Ensure emulator is running
+        run: |
+          if adb devices | grep -E '^emulator-[0-9]+\s+device$' >/dev/null; then
+            echo "Emulator already running:"
+            adb devices
+          else
+            echo "Booting $AVD_NAME..."
+            nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" \
+              -gpu host -memory 4096 -cores 4 \
+              -no-snapshot-save -no-boot-anim -netdelay none -netspeed full \
+              >/tmp/emulator.log 2>&1 &
+            adb wait-for-device
+            until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do
+              sleep 2
+            done
+            echo "Emulator booted."
+          fi
+          adb shell input keyevent 82 || true
+
+      - name: Build release APK (reuse if present)
+        run: |
+          if [ "${{ inputs.force_rebuild }}" = "true" ] || [ ! -f "$APK_PATH" ]; then
+            echo "Building release APK..."
+            export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+            cd android
+            ./gradlew assembleRelease --parallel
+          else
+            echo "Reusing existing APK at $APK_PATH"
+            ls -lh "$APK_PATH"
+          fi
+
+      - name: Run Maestro suite
+        run: |
+          export PATH="$HOME/.maestro/bin:$PATH"
+          ./.maestro/setup-emulator.sh
+          ./.maestro/run-all.sh
+
+      - name: Upload Maestro debug artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-debug-${{ github.run_id }}
+          path: |
+            ~/.maestro/tests/
+            .maestro/screenshots/
+          retention-days: 7

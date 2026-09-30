@@ -1,0 +1,47 @@
+{
+  "database": {
+    "testDbName": "medmesh_test_db",
+    "resetBetweenTests": true,
+    "cleanupAfterTest": true
+  },
+  "mockData": {
+    "users": {
+      "count": 10,
+      "roleDistribution": {
+        "patient": 0.7,
+        "doctor": 0.3
+      }
+    },
+    "patients": {
+      "count": 50,
+      "recordsPerPatient": {
+        "min": 5,
+        "max": 25
+      }
+    },
+    "medicalRecords": {
+      "recordTypes": ["diagnosis", "prescription", "test", "note"],
+      "typeDistribution": {
+        "diagnosis": 0.25,
+        "prescription": 0.30,
+        "test": 0.25,
+        "note": 0.20
+      }
+    }
+  },
+  "performance": {
+    "stressTest": {
+      "recordCount": 1000,
+      "concurrentOperations": 10,
+      "maxExecutionTime": 30000
+    },
+    "bulkOperations": {
+      "batchSizes": [10, 50, 100, 500]
+    }
+  },
+  "reporting": {
+    "outputDir": "./test-results",
+    "formats": ["json", "html"],
+    "includeCoverage": true
+  }
+}

@@ -1,0 +1,74 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# auth
+.env
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+
+# Expo prebuild output — regenerated from app.json + plugins by `npx expo prebuild`.
+/android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+app-example
+
+# screenshots
+.playwright-mcp/*
+.maestro/screenshots/
+
+# Claude Code
+.claude/*
+!.claude/*-agent.md
+
+
+# logs
+expo.log
+
+# Expo server management files
+expo_server_*.pid
+expo_output_*.log
+expo_port_*.txt
+
+# BranchBox
+.branchbox/registry.json
+.branchbox/secure/
+.branchbox/secure/tunnels/
+.devcontainer/.branchbox.env
+.devcontainer/.cloudflared.env
+.branchbox.env
+.env.local
+
+# Worktrees
+.worktrees/

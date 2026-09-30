@@ -1,0 +1,135 @@
+import { useRouter } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useNearbyConnection } from '../context/NearbyConnectionContext';
+import PasswordPrompt from './PasswordPrompt';
+
+export default function GlobalHeader() {
+  const router = useRouter();
+  const { connectionStatus, disconnect, sendTestMessage, connectedPeer } = useNearbyConnection();
+  const [promptVisible, setPromptVisible] = useState(false);
+  const animatedValue = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const scrollAnimation = Animated.loop(
+      Animated.timing(animatedValue, {
+        toValue: 1,
+        duration: 10000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+    scrollAnimation.start();
+    return () => scrollAnimation.stop();
+  }, [animatedValue]);
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    }
+  };
+
+  const handleConnect = () => {
+    setPromptVisible(true);
+  };
+
+  const handlePasswordSubmit = () => {
+    setPromptVisible(false);
+    router.push('/sync');
+  };
+
+  const connectionText =
+    connectionStatus === 'connected'
+      ? `Connected to ${connectedPeer?.name} (${connectedPeer?.peerId})`
+      : 'Not Connected';
+
+  return (
+    <View style={styles.container}>
+      <PasswordPrompt
+        visible={promptVisible}
+        onClose={() => setPromptVisible(false)}
+        onSubmit={handlePasswordSubmit}
+      />
+      <View style={styles.connectionStatusContainer}>
+        <Animated.Text
+          style={[
+            styles.connectionStatus,
+            {
+              transform: [
+                {
+                  translateX: animatedValue.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [100, -100], // Adjust this based on text length
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          {connectionText}
+        </Animated.Text>
+      </View>
+
+      {connectionStatus === 'connected' ? (
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity style={styles.syncButton} onPress={sendTestMessage}>
+            <Text style={styles.buttonText}>Sync</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.disconnectButton} onPress={disconnect}>
+            <Text style={styles.buttonText}>Disconnect</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <TouchableOpacity style={styles.connectButton} onPress={handleConnect}>
+          <Text style={styles.buttonText}>Connect</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 10,
+    backgroundColor: '#f8f8f8',
+    borderBottomWidth: 1,
+    borderBottomColor: '#ddd',
+  },
+  connectionStatusContainer: {
+    flex: 1,
+    overflow: 'hidden',
+    marginHorizontal: 10,
+  },
+  connectionStatus: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  buttonContainer: {
+    flexDirection: 'row',
+  },
+  syncButton: {
+    backgroundColor: '#28a745',
+    padding: 10,
+    borderRadius: 5,
+    marginLeft: 10,
+  },
+  disconnectButton: {
+    backgroundColor: '#dc3545',
+    padding: 10,
+    borderRadius: 5,
+    marginLeft: 10,
+  },
+  connectButton: {
+    backgroundColor: '#007BFF',
+    padding: 10,
+    borderRadius: 5,
+  },
+  buttonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+});

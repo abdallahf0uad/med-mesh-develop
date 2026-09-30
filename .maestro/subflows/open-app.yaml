@@ -1,0 +1,21 @@
+# Shared subflow: launch the native MedMesh app and wait for onboarding to render.
+# Usage: runFlow: subflows/open-app.yaml
+#
+# Prerequisites (handled by run-all.sh):
+#   - app-release.apk installed: adb install android/app/build/outputs/apk/release/app-release.apk
+#   - permissions granted via `adb shell pm grant ...` (so the runtime dialogs don't appear)
+
+appId: com.thamidmiah05.medmesh
+---
+- launchApp
+# Slow CI emulators (2-core swiftshader) can trip a "System UI isn't responding"
+# ANR on cold app launch. Dismiss it with "Wait" so the app gets to settle.
+- runFlow:
+    when:
+      visible: "System UI isn't responding"
+    commands:
+      - tapOn: "Wait"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "MedMesh"
+    timeout: 60000

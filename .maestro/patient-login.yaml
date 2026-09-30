@@ -1,0 +1,33 @@
+appId: com.thamidmiah05.medmesh
+---
+# Patient Login Flow
+# Creates a patient via signup, then logs in and verifies the patient dashboard.
+# Relies on run-all.sh having pm-cleared the app before this test, so the slate is fresh.
+
+- runFlow: subflows/open-app.yaml
+
+- runFlow:
+    file: subflows/signup-patient.yaml
+    env:
+      FIRST_NAME: "Dana"
+      LAST_NAME: "Park"
+      DOB: "06/10/1992"
+      GENDER: "Female"
+      PHONE: "5554441234"
+
+- assertVisible: "MedMesh"
+- assertVisible: "Patient Login"
+- tapOn: "Patient Login"
+- waitForAnimationToEnd
+- takeScreenshot: .maestro/screenshots/patient-login-password
+
+- assertVisible: "Enter Password"
+- tapOn: "Password"
+- inputText: "password"
+- hideKeyboard
+- tapOn: "Submit"
+- waitForAnimationToEnd
+
+- assertVisible: "View Medical Records"
+- assertVisible: "Profile Settings"
+- takeScreenshot: .maestro/screenshots/patient-login-dashboard

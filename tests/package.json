@@ -1,0 +1,24 @@
+{
+  "name": "medmesh-tests",
+  "version": "1.0.0",
+  "description": "Test suite for MedMesh PouchDB database functionality",
+  "scripts": {
+    "test": "node test-runner.js run-all",
+    "test:unit": "node test-runner.js unit",
+    "test:integration": "node test-runner.js integration",
+    "test:performance": "node test-runner.js performance",
+    "test:sync": "node test-runner.js sync",
+    "test:watch": "node test-runner.js watch",
+    "test:coverage": "node test-runner.js coverage"
+  },
+  "dependencies": {
+    "faker": "^6.6.6",
+    "uuid": "^9.0.1",
+    "chalk": "^4.1.2",
+    "ora": "^5.4.1"
+  },
+  "devDependencies": {
+    "@types/faker": "^6.6.9",
+    "@types/uuid": "^9.0.8"
+  }
+}

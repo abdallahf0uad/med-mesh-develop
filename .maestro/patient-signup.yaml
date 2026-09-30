@@ -1,0 +1,85 @@
+appId: com.thamidmiah05.medmesh
+---
+# Patient Sign Up Flow
+# Tests: onboarding → fill patient form → create password → success screen
+
+- runFlow: subflows/open-app.yaml
+- takeScreenshot: .maestro/screenshots/patient-signup-onboarding
+
+- assertVisible: "Sign up Patient Profile"
+- tapOn: "Sign up Patient Profile"
+- waitForAnimationToEnd
+- takeScreenshot: .maestro/screenshots/patient-signup-form
+
+- assertVisible: "Add Patient"
+- tapOn: "Enter first name"
+- inputText: "Alice"
+- hideKeyboard
+- tapOn: "Enter last name"
+- inputText: "Johnson"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "MM/DD/YYYY"
+    direction: DOWN
+- tapOn: "MM/DD/YYYY"
+- inputText: "03/22/1990"
+- hideKeyboard
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element: "Select Gender"
+    direction: DOWN
+    visibilityPercentage: 30
+- tapOn: "Select Gender"
+- tapOn: "Female"
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element: "(555) 123-4567"
+    direction: DOWN
+- tapOn: "(555) 123-4567"
+- inputText: "5559876543"
+- hideKeyboard
+- waitForAnimationToEnd
+
+- takeScreenshot: .maestro/screenshots/patient-form-filled
+
+- tapOn: "Continue"
+- waitForAnimationToEnd
+- takeScreenshot: .maestro/screenshots/patient-after-continue
+
+- runFlow:
+    when:
+      visible: "Error"
+    commands:
+      - takeScreenshot: .maestro/screenshots/patient-error-alert
+      - tapOn: "OK"
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Missing Information"
+    commands:
+      - takeScreenshot: .maestro/screenshots/patient-missing-fields
+      - tapOn: "OK"
+      - waitForAnimationToEnd
+
+# Patient-signup shows a success message then navigates to Create Password after ~1.5s.
+- extendedWaitUntil:
+    visible: "Create Password"
+    timeout: 10000
+- takeScreenshot: .maestro/screenshots/patient-create-password
+
+- tapOn: "Enter your password"
+- eraseText: 20
+- inputText: "password123"
+- hideKeyboard
+- tapOn: "Confirm your password"
+- eraseText: 20
+- inputText: "password123"
+- hideKeyboard
+- takeScreenshot: .maestro/screenshots/patient-before-create-account
+- tapOn: "Create Account"
+- waitForAnimationToEnd
+
+- assertVisible: "Successfully Added Patient"
+- takeScreenshot: .maestro/screenshots/patient-signup-success

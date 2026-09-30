@@ -1,0 +1,36 @@
+# Test results and artifacts
+test-results/
+*.log
+
+# Test databases
+*.db
+medmesh_*_db
+test_*.db
+
+# Coverage reports
+coverage/
+*.lcov
+
+# Node modules in test directory
+node_modules/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+
+# Test output files
+test_output.json
+performance_report.json
+validation_report.html
+
+# Debug logs
+debug.log
+test-debug.log

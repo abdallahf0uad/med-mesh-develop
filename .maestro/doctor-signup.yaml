@@ -1,0 +1,98 @@
+appId: com.thamidmiah05.medmesh
+---
+# Doctor Sign Up Flow
+# Tests: onboarding → fill profile form → create password → verification screen
+
+- runFlow: subflows/open-app.yaml
+- takeScreenshot: .maestro/screenshots/signup-onboarding
+
+# Tap sign up from onboarding
+- assertVisible: "Sign up Doctor Profile"
+- tapOn: "Sign up Doctor Profile"
+- waitForAnimationToEnd
+- takeScreenshot: .maestro/screenshots/signup-form
+
+# Fill required personal fields
+- assertVisible: "Create Doctor Profile"
+- tapOn: "Enter first name"
+- inputText: "Jane"
+- hideKeyboard
+- tapOn: "Enter last name"
+- inputText: "Smith"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "MM/DD/YYYY"
+    direction: DOWN
+- tapOn: "MM/DD/YYYY"
+- inputText: "01/15/1985"
+- hideKeyboard
+- waitForAnimationToEnd
+
+# Doctor form has 12+ TextInputs; UI tree dumps are slow on the runner so
+# default 20s scroll timeout exhausts after ~1 swipe. Bump to 60s.
+- scrollUntilVisible:
+    element: "Select Gender"
+    direction: DOWN
+    visibilityPercentage: 30
+    timeout: 60000
+- tapOn: "Select Gender"
+- tapOn: "Male"
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element: "(555) 123-4567"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "(555) 123-4567"
+- inputText: "5551234567"
+- hideKeyboard
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element: "Select Specialty"
+    direction: DOWN
+    visibilityPercentage: 30
+    timeout: 60000
+- tapOn: "Select Specialty"
+- takeScreenshot: .maestro/screenshots/specialty-modal-open
+- tapOn: "Cardiology"
+- waitForAnimationToEnd
+
+- takeScreenshot: .maestro/screenshots/signup-form-filled
+
+# Continue to password screen
+- tapOn: "Continue"
+- waitForAnimationToEnd
+- takeScreenshot: .maestro/screenshots/after-continue
+
+# Handle potential error or missing-info alerts
+- runFlow:
+    when:
+      visible: "Error"
+    commands:
+      - tapOn: "OK"
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Missing Information"
+    commands:
+      - tapOn: "OK"
+      - waitForAnimationToEnd
+
+# Fill passwords
+- takeScreenshot: .maestro/screenshots/signup-create-password
+- tapOn: "Enter your password"
+- eraseText: 20
+- inputText: "password123"
+- hideKeyboard
+- tapOn: "Confirm your password"
+- eraseText: 20
+- inputText: "password123"
+- hideKeyboard
+- takeScreenshot: .maestro/screenshots/before-create-account
+- tapOn: "Create Account"
+- waitForAnimationToEnd
+
+# Should reach verification screen
+- assertVisible: "Doctor Verification"
+- takeScreenshot: .maestro/screenshots/signup-verification
