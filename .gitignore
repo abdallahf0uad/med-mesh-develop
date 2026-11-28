@@ -72,3 +72,7 @@ expo_port_*.txt
 
 # Worktrees
 .worktrees/
+
+# direnv / nix profile caches
+.direnv/
+

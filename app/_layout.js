@@ -4,6 +4,11 @@ import { DatabaseProvider, UserProvider } from '../src/context';
 import GlobalHeader from '../components/GlobalHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
+import { installWebAlertFallback } from '../src/utils/webAlert';
+
+// On web `Alert.alert` is a no-op, which hides validation/error messages.
+// Install a browser-backed fallback before any screen renders.
+installWebAlertFallback();
 
 // Skip NearbyConnectionProvider entirely for web to avoid native module conflicts
 let NearbyConnectionProvider = null;

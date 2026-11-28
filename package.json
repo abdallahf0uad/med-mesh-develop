@@ -5,6 +5,7 @@
   "scripts": {
     "start": "expo start",
     "expo": "./scripts/expo.sh",
+    "postinstall": "node scripts/patch-android-toolchain.js",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
