@@ -191,7 +191,7 @@ export interface MedicalRecordRepository {
   createRecord(recordData: Omit<MedicalRecordDocument, '_id' | '_rev' | 'type' | 'createdAt' | 'updatedAt' | 'contentHash'>): Promise<MedicalRecordDocument>;
   getRecord(id: string): Promise<MedicalRecordDocument | null>;
   getRecordsByPatient(patientId: string): Promise<MedicalRecordDocument[]>;
-  updateRecord(id: string, content: Partial<MedicalRecordDocument['content']>): Promise<MedicalRecordDocument>; // Creates new version
+  updateRecord(id: string, updates: Partial<Pick<MedicalRecordDocument, 'title' | 'content' | 'syncStatus'>>): Promise<MedicalRecordDocument>; // Creates new version
   deleteRecord(id: string): Promise<boolean>;
   restoreRecord(id: string): Promise<MedicalRecordDocument | null>;
   getUnsyncedRecords(): Promise<MedicalRecordDocument[]>;

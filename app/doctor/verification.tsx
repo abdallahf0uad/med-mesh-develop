@@ -23,7 +23,10 @@ const useNearbyConnectionFallback = () => {
   };
 };
 
-export default function DoctorVerification(): JSX.Element {
+// Resolved once per platform, so hook order never changes between renders
+const useConnection = Platform.OS === 'web' ? useNearbyConnectionFallback : useNearbyConnection;
+
+export default function DoctorVerification(): React.JSX.Element {
   const router = useRouter();
 
   // Use fallback hook on web platforms to avoid provider errors
@@ -33,14 +36,10 @@ export default function DoctorVerification(): JSX.Element {
     nearbyPeers,
     startSyncing,
     stopSyncing,
-  } = Platform.OS === 'web' ? useNearbyConnectionFallback() : useNearbyConnection();
+  } = useConnection();
 
   const [refreshing, setRefreshing] = useState(false);
   const [syncCompleted, setSyncCompleted] = useState(false);
-
-  // Nearby-device sync is unavailable on web, so allow continuing there.
-  // On native, require a completed sync before continuing.
-  const canContinue = Platform.OS === 'web' || hasSynced;
 
   useEffect(() => {
     // Start searching for nearby doctors when component mounts
@@ -70,7 +69,8 @@ export default function DoctorVerification(): JSX.Element {
     setTimeout(() => startSyncing(), 100);
   };
 
-  const nearbyConnectionDoctor = nearbyPeers?.length > 0 ? nearbyPeers[0] : null;
+  const nearbyConnectionDoctor: { peerId: string; name: string; specialty?: string; distance?: string } | null =
+    nearbyPeers?.length > 0 ? nearbyPeers[0] : null;
 
   return (
     <View style={styles.container}>
@@ -127,7 +127,7 @@ export default function DoctorVerification(): JSX.Element {
             <Text style={styles.doctorCardTitle}>Local Doctor Found</Text>
             <View style={styles.doctorInfo}>
               <Text style={styles.doctorName}>{nearbyConnectionDoctor.name}</Text>
-              <Text style={styles.doctorSpecialty}>{nearbyConnectionDoctor.specialty}</Text>
+              <Text style={styles.doctorSpecialty}>{nearbyConnectionDoctor.specialty || 'Specialty unknown'}</Text>
               <Text style={styles.doctorDistance}>
                 Distance: {nearbyConnectionDoctor.distance || 'Unknown'}
               </Text>
@@ -179,15 +179,10 @@ export default function DoctorVerification(): JSX.Element {
 
         {/* Continue Button */}
         <View style={styles.buttonContainer}>
-          {Platform.OS === 'web' && (
-            <Text style={styles.webNote}>
-              Nearby-device sync is not available on web — you can continue without it.
-            </Text>
-          )}
           <TouchableOpacity
-            style={[styles.continueButton, !canContinue && styles.disabledButton]}
+            style={[styles.continueButton, !hasSynced && styles.disabledButton]}
             onPress={handleContinue}
-            disabled={!canContinue}
+            disabled={!hasSynced}
           >
             <Text style={styles.continueButtonText}>
               Continue to Dashboard
@@ -413,13 +408,6 @@ const styles = StyleSheet.create({
   buttonContainer: {
     margin: 16,
     marginBottom: 32,
-  },
-  webNote: {
-    fontSize: 14,
-    color: '#64748b',
-    textAlign: 'center',
-    marginBottom: 12,
-    lineHeight: 20,
   },
   continueButton: {
     backgroundColor: '#10b981',

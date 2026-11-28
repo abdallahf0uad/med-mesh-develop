@@ -25,7 +25,7 @@ export default function SearchPatient() {
       if (!repositories?.patient) {
         throw new Error('Patient repository not available');
       }
-      const patients = await repositories.patient.getAllPatients();
+      const patients = (await repositories.patient.getAllPatients()) as unknown as PatientDocument[];
       setAllPatients(patients);
       setFilteredPatients(patients);
     } catch (error) {

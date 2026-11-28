@@ -15,7 +15,7 @@ import {
 import { useDatabase } from '../../src/hooks/useDatabase';
 import { PouchPatientRepository, PouchUserRepository } from '../../src/database/repositories';
 
-export default function AddPatient(): JSX.Element {
+export default function AddPatient(): React.JSX.Element {
   const router = useRouter();
   const { repositories, currentUser, isInitializing, isInitialized, initializeDatabase, error: databaseError } = useDatabase();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
@@ -168,7 +168,7 @@ export default function AddPatient(): JSX.Element {
         <View style={styles.header}>
           <Text style={styles.title}>Add New Patient</Text>
           <Text style={styles.description}>
-            Enter the patient's information below.
+            Enter the patient&apos;s information below.
           </Text>
         </View>
 

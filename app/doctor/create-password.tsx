@@ -8,21 +8,14 @@ export default function CreateDoctorPasswordScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleCreatePassword = () => {
-    setErrorMessage(null);
     if (password !== confirmPassword) {
-      // Alert.alert is a no-op on web, so always show an inline error too
-      const message = 'Passwords do not match';
-      setErrorMessage(message);
-      Alert.alert('Error', message);
+      Alert.alert('Error', 'Passwords do not match');
       return;
     }
     if (password.length < 6) {
-      const message = 'Password must be at least 6 characters';
-      setErrorMessage(message);
-      Alert.alert('Error', message);
+      Alert.alert('Error', 'Password must be at least 6 characters');
       return;
     }
     
@@ -44,13 +37,6 @@ export default function CreateDoctorPasswordScreen() {
         {/* Password Creation Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Password Setup</Text>
-
-          {/* Validation errors — visible on all platforms incl. web */}
-          {errorMessage ? (
-            <View style={styles.errorBanner}>
-              <Text style={styles.errorBannerText}>{errorMessage}</Text>
-            </View>
-          ) : null}
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Password *</Text>
@@ -242,21 +228,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#64748b',
     marginBottom: 4,
-  },
-  errorBanner: {
-    backgroundColor: '#fef2f2',
-    borderWidth: 1,
-    borderColor: '#fca5a5',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 16,
-  },
-  errorBannerText: {
-    color: '#b91c1c',
-    fontSize: 15,
-    fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
-    textAlign: 'center',
   },
   buttonRow: {
     flexDirection: 'row',

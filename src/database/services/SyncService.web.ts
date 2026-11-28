@@ -1,5 +1,5 @@
 // Custom Sync Service for MedMesh PouchDB implementation
-import PouchDatabaseService from './PouchDatabaseService';
+import { DatabaseService as PouchDatabaseService } from './PouchDatabaseService';
 import { getNearbyConnections } from '../../utils/webNearbyStub';
 import {
   BaseDocument,

@@ -18,10 +18,10 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
       console.log('[DEBUG] Patient ID from recordData:', recordData.patientId);
 
       // Create immutable record with content hash
-      const record = await storage.createImmutableRecord({
+      const record = await storage.createImmutableRecord<MedicalRecordDocument>({
         type: 'medical_record',
-        syncStatus: 'local', // New records start as local
         ...recordData,
+        syncStatus: recordData.syncStatus ?? 'local', // New records start as local
       });
 
       console.log('[DEBUG] Record created successfully:', JSON.stringify(record, null, 2));
@@ -239,9 +239,8 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
       );
 
       return records.filter(record => 
-        searchRegex.test(record.content.title) ||
-        searchRegex.test(record.content.description) ||
-        searchRegex.test(record.patientName) ||
+        searchRegex.test(record.title) ||
+        searchRegex.test(record.content) ||
         searchRegex.test(record.author.name)
       );
     } catch (error) {

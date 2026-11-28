@@ -7,7 +7,7 @@
  */
 
 import { BaseDocument } from '../types/pouchdb';
-import { DatabaseService as PouchDatabaseService } from './PouchDatabaseService';
+import { DatabaseService } from './PouchDatabaseService';
 import { MMKVStorageService } from './MMKVStorageService';
 
 // Platform detection utility
@@ -44,16 +44,16 @@ interface IStorageService {
  */
 export class StorageService implements IStorageService {
   private static instance: StorageService;
-  private backend: IStorageService;
+  private backend: DatabaseService | MMKVStorageService;
   private platform: 'web' | 'mobile';
 
   private constructor() {
     if (isReactNative()) {
-      this.backend = MMKVStorageService.getInstance() as unknown as IStorageService;
+      this.backend = MMKVStorageService.getInstance();
       this.platform = 'mobile';
       console.log('Storage Service: Using MMKV for mobile');
     } else {
-      this.backend = PouchDatabaseService.getInstance();
+      this.backend = DatabaseService.getInstance();
       this.platform = 'web';
       console.log('Storage Service: Using PouchDB for web');
     }
@@ -70,7 +70,7 @@ export class StorageService implements IStorageService {
     // Create a new instance with custom database name (for testing)
     const service = new StorageService();
     if (service.platform === 'web') {
-      service.backend = PouchDatabaseService.createInstance(dbName || 'medmesh_test');
+      service.backend = DatabaseService.createInstance(dbName || 'medmesh_test');
     }
     return service;
   }
@@ -90,7 +90,7 @@ export class StorageService implements IStorageService {
     parentHash?: string
   ): Promise<T> {
     // Both DatabaseService and MMKVStorageService have createImmutableRecord
-    return this.backend.createImmutableRecord<T>(baseDocument, parentHash);
+    return (this.backend as any).createImmutableRecord(baseDocument, parentHash) as Promise<T>;
   }
 
   async getDocument<T extends BaseDocument>(id: string): Promise<T | null> {
@@ -153,8 +153,8 @@ export class StorageService implements IStorageService {
     return this.platform;
   }
 
-  getBackend(): PouchDatabaseService | MMKVStorageService {
-    return this.backend as PouchDatabaseService | MMKVStorageService;
+  getBackend(): DatabaseService | MMKVStorageService {
+    return this.backend;
   }
 
   // Convenience method for accessing the pouch service (backward compatibility)

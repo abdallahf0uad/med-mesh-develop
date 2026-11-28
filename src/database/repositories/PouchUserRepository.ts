@@ -127,7 +127,7 @@ export class PouchUserRepository implements UserRepository {
   async deactivateUser(userId: string): Promise<UserDocument> {
     try {
       const storage = this.storage.getPouchService();
-      return await storage.updateDocument(userId, { isActive: false }) as UserDocument;
+      return await storage.updateDocument<UserDocument>(userId, { isActive: false });
     } catch (error) {
       console.error('Failed to deactivate user:', error);
       throw new Error('Failed to deactivate user');

@@ -71,7 +71,7 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
         console.log(`Web message from ${peerId}: ${text}`);
         // Simulate sync notification
         setTimeout(() => {
-          alert('Synced', 'Your devices are now synced.');
+          alert('Synced: your devices are now synced.');
         }, 1000);
       };
       nearbyConnections.on('textReceived', onTextReceived);

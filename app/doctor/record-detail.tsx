@@ -6,7 +6,7 @@ export default function DoctorRecordDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const highlightKeyword = params.highlight as string || '';
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollView | null>(null);
   const [hasScrolled, setHasScrolled] = useState(false);
 
   // Mock data - simple plaintext documents
@@ -280,7 +280,7 @@ const HighlightedText = ({
 }: { 
   text: string; 
   keyword: string;
-  scrollViewRef: React.RefObject<ScrollView>;
+  scrollViewRef: React.RefObject<ScrollView | null>;
   hasScrolled: boolean;
   setHasScrolled: (value: boolean) => void;
 }) => {

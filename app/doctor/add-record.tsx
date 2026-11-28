@@ -60,19 +60,15 @@ export default function AddRecordScreen() {
 
       const recordData = {
         patientId: patientId,
-        patientName: patientName,
-        content: {
-          type: activeTab.toLowerCase().replace(' ', '_'),
-          title: recordTitle.trim(),
-          description: recordDetails.trim(),
-        },
+        title: recordTitle.trim(),
+        content: recordDetails.trim(),
+        syncStatus: 'local' as const,
+        createdBy: doctorUser.deviceId,
         author: {
-          type: 'doctor',
+          type: 'doctor' as const,
           id: doctorUser.id,
           name: doctorName,
         },
-        isEncrypted: false,
-        isCompressed: false,
       };
 
       console.log('[ADD-RECORD DEBUG] About to save record with data:', JSON.stringify(recordData, null, 2));

@@ -8,8 +8,6 @@ export default function AddDoctorProfile() {
   const router = useRouter();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
   const [specialtyModalVisible, setSpecialtyModalVisible] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const dbReady = useRef(false);
 
   useEffect(() => {
@@ -65,9 +63,6 @@ export default function AddDoctorProfile() {
   };
 
   const handleSubmit = async () => {
-    if (isSubmitting) return;
-    setErrorMessage(null);
-
     // Validate required fields
     const requiredFields = [
       { field: 'firstName', name: 'First Name' },
@@ -84,14 +79,10 @@ export default function AddDoctorProfile() {
 
     if (missingFields.length > 0) {
       const fieldNames = missingFields.map(({ name }) => name).join(', ');
-      const message = `Please fill in the following required fields: ${fieldNames}`;
-      // Alert.alert is a no-op on web, so always show an inline error too
-      setErrorMessage(message);
-      Alert.alert('Missing Information', message);
+      Alert.alert('Missing Information', `Please fill in the following required fields: ${fieldNames}`);
       return;
     }
 
-    setIsSubmitting(true);
     try {
       if (!dbReady.current) {
         await DatabaseService.getInstance().initialize();
@@ -122,13 +113,8 @@ export default function AddDoctorProfile() {
       });
     } catch (error) {
       console.error('Error saving doctor profile:', error);
-      const message = 'Failed to save doctor profile. Please try again.';
-      // Alert.alert is a no-op on web, so always show an inline error too
-      setErrorMessage(message);
-      Alert.alert('Error', message);
+      Alert.alert('Error', 'Failed to save doctor profile. Please try again.');
       return;
-    } finally {
-      setIsSubmitting(false);
     }
 
     router.push('/doctor/create-password');
@@ -144,13 +130,6 @@ export default function AddDoctorProfile() {
             Set up your professional profile to get started
           </Text>
         </View>
-
-        {/* Validation / save errors — visible on all platforms incl. web */}
-        {errorMessage ? (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorBannerText}>{errorMessage}</Text>
-          </View>
-        ) : null}
 
         {/* Personal Information */}
         <View style={styles.section}>
@@ -344,12 +323,8 @@ export default function AddDoctorProfile() {
         <TouchableOpacity style={styles.cancelButton} onPress={() => router.push('/onboarding')}>
           <Text style={styles.cancelButtonText}>Cancel</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
-          onPress={handleSubmit}
-          disabled={isSubmitting}
-        >
-          <Text style={styles.submitButtonText}>{isSubmitting ? 'Saving...' : 'Continue'}</Text>
+        <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
+          <Text style={styles.submitButtonText}>Continue</Text>
         </TouchableOpacity>
       </View>
 
@@ -600,25 +575,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: 'Arial, sans-serif',
     letterSpacing: 0.5,
-  },
-  submitButtonDisabled: {
-    backgroundColor: '#93c5fd',
-  },
-  errorBanner: {
-    backgroundColor: '#fef2f2',
-    borderWidth: 1,
-    borderColor: '#fca5a5',
-    borderRadius: 12,
-    padding: 14,
-    marginHorizontal: 16,
-    marginTop: 16,
-  },
-  errorBannerText: {
-    color: '#b91c1c',
-    fontSize: 15,
-    fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
-    textAlign: 'center',
   },
   modalOverlay: {
     flex: 1,

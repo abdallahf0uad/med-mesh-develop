@@ -1,32 +1,30 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useDatabase } from './DatabaseContext';
 import { User } from '../database/types';
-import { UserDocument } from '../database/types/pouchdb';
+import { PatientDocument } from '../database/types/pouchdb';
 
 // Web-compatible UserRole type
 type UserRole = 'patient' | 'doctor';
 
-// Convert UserDocument to User interface for backward compatibility
-function convertUserDocumentToUser(userDoc: UserDocument | null): User | null {
-  if (!userDoc) return null;
-
+// Split a single full-name string into first / middle / last parts
+function splitFullName(name: string): { firstName: string; middleName?: string; lastName: string } {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) {
+    return { firstName: parts[0] || '', lastName: '' };
+  }
+  if (parts.length === 2) {
+    return { firstName: parts[0], lastName: parts[1] };
+  }
   return {
-    id: userDoc._id,
-    name: userDoc.name,
-    role: userDoc.role,
-    deviceId: userDoc.deviceId,
-    createdAt: userDoc.createdAt,
+    firstName: parts[0],
+    middleName: parts.slice(1, -1).join(' '),
+    lastName: parts[parts.length - 1],
   };
 }
 
-// Convert User to UserDocument for creating/updating
-function convertUserToUserDocument(user: Partial<User> & { name: string; role: UserRole; deviceId: string }): Omit<UserDocument, '_id' | '_rev' | 'type' | 'createdAt' | 'updatedAt' | 'createdBy'> {
-  return {
-    name: user.name,
-    role: user.role,
-    deviceId: user.deviceId,
-    isActive: true,
-  };
+// Display name for a user
+function fullNameOf(user: Pick<User, 'firstName' | 'middleName' | 'lastName'>): string {
+  return [user.firstName, user.middleName, user.lastName].filter(Boolean).join(' ');
 }
 
 interface UserContextProps {
@@ -62,7 +60,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (isInitialized && deviceOwner) {
-      setCurrentUser(convertUserDocumentToUser(deviceOwner));
+      setCurrentUser(deviceOwner);
     }
   }, [isInitialized, deviceOwner]);
 
@@ -76,7 +74,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const deviceId = `device_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
       const userData = {
-        name,
+        ...splitFullName(name),
         role,
         deviceId,
       };
@@ -111,10 +109,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setError(null);
       
       // Create update data (excluding fields that shouldn't be updated)
-      const updateData: any = {};
-      if (updates.name !== undefined) updateData.name = updates.name;
+      const updateData: Partial<User> = {};
+      if (updates.firstName !== undefined) updateData.firstName = updates.firstName;
+      if (updates.middleName !== undefined) updateData.middleName = updates.middleName;
+      if (updates.lastName !== undefined) updateData.lastName = updates.lastName;
       if (updates.role !== undefined) updateData.role = updates.role;
-      
+
       const updatedUser = await repositories.user.createOrUpdateUser({
         ...currentUser,
         ...updateData,
@@ -170,8 +170,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       // Check if doctor already has a patient profile
-      const patients = await repositories.patient.getAllPatients();
-      const doctorPatient = patients.find(p => p.createdBy === currentUser.id && p.name === currentUser.name);
+      const patients = (await repositories.patient.getAllPatients()) as unknown as PatientDocument[];
+      const doctorPatient = patients.find(
+        p => p.createdBy === currentUser.id &&
+          p.firstName === currentUser.firstName &&
+          p.lastName === currentUser.lastName
+      );
 
       if (doctorPatient) {
         console.log('Doctor patient profile already exists:', doctorPatient._id);
@@ -179,11 +183,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // Create a new patient profile for the doctor
-      console.log('Creating patient profile for doctor:', currentUser.name);
-      const newPatient = await repositories.patient.createPatient(currentUser.name, currentUser.id);
-      console.log('Doctor patient profile created:', newPatient._id);
-      
-      return newPatient._id;
+      console.log('Creating patient profile for doctor:', fullNameOf(currentUser));
+      const newPatient = await repositories.patient.createPatient(
+        currentUser.firstName,
+        currentUser.lastName,
+        currentUser.id,
+        currentUser.middleName,
+      );
+      console.log('Doctor patient profile created:', newPatient.id);
+
+      return newPatient.id;
     } catch (err) {
       console.error('Failed to ensure doctor patient profile:', err);
       throw new Error('Failed to create doctor patient profile');

@@ -1,8 +1,8 @@
 import { StorageService } from '../services/StorageService';
-import { PatientDocument, PatientRepository as PatientRepositoryInterface } from '../types/pouchdb';
-import { Patient, PatientRepository as StandardPatientRepository } from '../types';
+import { PatientDocument } from '../types/pouchdb';
+import { Patient } from '../types';
 
-export class PouchPatientRepository implements PatientRepositoryInterface, StandardPatientRepository {
+export class PouchPatientRepository {
   private storage: StorageService;
 
   constructor() {
@@ -52,7 +52,7 @@ export class PouchPatientRepository implements PatientRepositoryInterface, Stand
         updatedAt: new Date(),
       };
 
-      return await storage.updateDocument(patientId, updatedPatient);
+      return await storage.updateDocument<PatientDocument>(patientId, updatedPatient as unknown as PatientDocument);
     } catch (error) {
       console.error('Failed to add patient identifier:', error);
       if (error instanceof Error && error.message.includes('already exists')) {
@@ -106,6 +106,7 @@ export class PouchPatientRepository implements PatientRepositoryInterface, Stand
         lastName,
         middleName,
         createdBy,
+        patientIdentifiers: [],
       });
 
       // Convert PatientDocument to Patient interface

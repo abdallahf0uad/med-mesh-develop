@@ -14,7 +14,7 @@ import {
     Alert
 } from 'react-native';
 import { useNearbyConnection } from '../../context/NearbyConnectionContext';
-import { PouchPatientRepository, PouchMedicalRecordRepository } from '../../src/database/repositories';
+import { PouchPatientRepository, PouchMedicalRecordRepository, PouchUserRepository } from '../../src/database/repositories';
 import { PatientDocument, MedicalRecordDocument } from '../../src/database/types/pouchdb';
 import { formatFullName } from '../../src/utils/nameUtils';
 
@@ -23,13 +23,16 @@ const useNearbyConnectionFallback = () => {
   return { hasSynced: false };
 };
 
+// Resolved once per platform, so hook order never changes between renders
+const useConnection = Platform.OS === 'web' ? useNearbyConnectionFallback : useNearbyConnection;
+
 export default function PatientDetails() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; name?: string }>();
   const patientId = params.id;
 
   // Use fallback hook on web platforms to avoid provider errors
-  const { hasSynced } = Platform.OS === 'web' ? useNearbyConnectionFallback() : useNearbyConnection();
+  const { hasSynced } = useConnection();
   const [showAddRecord, setShowAddRecord] = useState(false); // State to toggle the mini-page
   const [recordText, setRecordText] = useState('');
   const [searchText, setSearchText] = useState('');
@@ -81,7 +84,7 @@ export default function PatientDetails() {
       // Load patient data
       const patientData = await patientRepo.getPatient(patientId);
       if (patientData) {
-        setPatient(patientData);
+        setPatient(patientData as unknown as PatientDocument);
 
         // Load patient's medical records
         console.log('[PATIENT-DETAILS DEBUG] About to call getRecordsByPatient with patientId:', patientId);
@@ -105,14 +108,14 @@ export default function PatientDetails() {
   const convertRecordsToUIFormat = (dbRecords: MedicalRecordDocument[]): UIRecord[] => {
     return dbRecords.map(record => ({
       id: record._id,
-      title: record.content.title,
-      text: record.content.description.length > 150 ? record.content.description.substring(0, 150) + '...' : record.content.description,
-      fullText: record.content.description,
+      title: record.title,
+      text: record.content.length > 150 ? record.content.substring(0, 150) + '...' : record.content,
+      fullText: record.content,
       sender: record.author.type,
       synced: true, // We'll assume synced for now, but this could be based on some sync status
       time: format(new Date(record.createdAt), 'hh:mm a'),
       date: format(new Date(record.createdAt), 'yyyy-MM-dd'),
-      keywords: record.content.description.toLowerCase().split(' ').filter((word, index, arr) =>
+      keywords: record.content.toLowerCase().split(' ').filter((word: string, index: number, arr: string[]) =>
         word.length > 3 && arr.indexOf(word) === index
       ).slice(0, 10),
     }));
@@ -705,12 +708,10 @@ This prescription is valid for one year from the date written. Refills must be r
         // Create the medical record
         const medicalRecord = await recordRepo.createRecord({
           patientId: patientId,
-          patientName: formatFullName(patient!),
-          content: {
-            type: 'note',
-            title: 'Doctor Note',
-            description: recordText.trim(),
-          },
+          title: 'Doctor Note',
+          content: recordText.trim(),
+          syncStatus: 'local',
+          createdBy: doctorUser.deviceId,
           author: {
             type: 'doctor',
             id: doctorUser.id,
@@ -720,21 +721,19 @@ This prescription is valid for one year from the date written. Refills must be r
               lastName: doctorUser.lastName,
             }),
           },
-          isEncrypted: false,
-          isCompressed: false,
         });
 
         // Convert to UI format and add to records
         const newUIRecord: UIRecord = {
           id: medicalRecord._id,
-          title: medicalRecord.content.title,
-          text: medicalRecord.content.description.length > 150 ? medicalRecord.content.description.substring(0, 150) + '...' : medicalRecord.content.description,
-          fullText: medicalRecord.content.description,
+          title: medicalRecord.title,
+          text: medicalRecord.content.length > 150 ? medicalRecord.content.substring(0, 150) + '...' : medicalRecord.content,
+          fullText: medicalRecord.content,
           sender: medicalRecord.author.type,
           synced: false,
           time: format(new Date(medicalRecord.createdAt), 'hh:mm a'),
           date: format(new Date(medicalRecord.createdAt), 'yyyy-MM-dd'),
-          keywords: medicalRecord.content.description.toLowerCase().split(' ').filter((word, index, arr) =>
+          keywords: medicalRecord.content.toLowerCase().split(' ').filter((word: string, index: number, arr: string[]) =>
             word.length > 3 && arr.indexOf(word) === index
           ).slice(0, 10),
         };
@@ -753,54 +752,6 @@ This prescription is valid for one year from the date written. Refills must be r
 
   const handleBack = () => {
     router.back();
-  };
-
-  const groupedRecords = filteredRecords.reduce((acc: { [key: string]: any[] }, record) => {
-    const day = format(new Date(record.date), 'EEE, dd MMM yyyy'); // Format date with day of the week
-    if (!acc[day]) {
-      acc[day] = [];
-    }
-    acc[day].push(record);
-    return acc;
-  }, {});
-
-    const renderGroupedRecords = () => {
-    return Object.keys(groupedRecords).map((day) => (
-      <View key={day} style={styles.dayGroup}>
-        <Text style={styles.dayHeader}>{day}</Text>
-        {groupedRecords[day].map((record: any) => (
-          <TouchableOpacity
-            key={record.id}
-            style={[
-              styles.recordBubble,
-              record.sender === 'self' && styles.selfRecordBubble,
-            ]}
-            onPress={() => router.push(`/doctor/record-detail?id=${record.id}`)}
-            activeOpacity={0.7}
-          >
-            <View style={styles.recordContent}>
-              <Text style={styles.recordText}>{record.text}</Text>
-              <View style={styles.recordFooter}>
-                <Text style={styles.recordTime}>
-                  {record.time}
-                </Text>
-                <Text
-                  style={[
-                    styles.recordStatus,
-                    record.synced && styles.syncedRecordStatus,
-                  ]}
-                >
-                  {record.synced ? '✓✓ Synced' : '✓ Stored Locally'}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.recordArrow}>
-              <Text style={styles.arrowText}>›</Text>
-            </View>
-          </TouchableOpacity>
-        ))}
-      </View>
-    ));
   };
 
   if (isLoading) {

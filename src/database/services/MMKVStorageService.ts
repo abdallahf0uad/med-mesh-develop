@@ -26,9 +26,10 @@ function getMMKV(): MMKVInstance {
     // Dynamically require MMKV for React Native
     const MMKVModule = require('react-native-mmkv');
     if (MMKVModule?.MMKV) {
-      mmkvInstance = new MMKVModule.MMKV();
+      const instance: MMKVInstance = new MMKVModule.MMKV();
+      mmkvInstance = instance;
       console.log('MMKV initialized successfully');
-      return mmkvInstance;
+      return instance;
     }
   } catch (error) {
     console.error('Failed to initialize MMKV:', error);

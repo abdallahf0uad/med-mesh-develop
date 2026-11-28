@@ -186,7 +186,7 @@ export class UnifiedStorageService {
 
       this.initialized = true;
       const info = await this.getStorageInfo();
-      const adapterName = info.adapter || adapter || 'unknown';
+      const adapterName = (info as { adapter?: string }).adapter || adapter || 'unknown';
       console.log(`Unified Storage Service initialized successfully with ${adapterName}`);
 
       // Log storage information
@@ -423,7 +423,7 @@ export class UnifiedStorageService {
     const startTime = performance.now();
 
     try {
-      const doc = await this.db.get<T>(id);
+      const doc = (await this.db.get(id)) as T;
 
       // Cache the document
       this.cacheDocument(doc);
@@ -501,7 +501,7 @@ export class UnifiedStorageService {
     const startTime = performance.now();
 
     try {
-      const existingDoc = await this.db.get<T>(id);
+      const existingDoc = (await this.db.get(id)) as T;
       const updatedDoc = {
         ...existingDoc,
         ...updates,
@@ -739,7 +739,7 @@ export class UnifiedStorageService {
     if (this.documentCache.size >= this.maxCacheSize) {
       // Remove oldest entry (simple FIFO for now)
       const firstKey = this.documentCache.keys().next().value;
-      this.documentCache.delete(firstKey);
+      if (firstKey !== undefined) this.documentCache.delete(firstKey);
     }
 
     this.documentCache.set(doc._id, doc);

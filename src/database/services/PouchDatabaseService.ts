@@ -277,7 +277,7 @@ export class DatabaseService {
     }
 
     try {
-      const doc = await this.db.get<T>(id);
+      const doc = (await this.db.get(id)) as T;
       return doc;
     } catch (error) {
       if ((error as any).status === 404) {
@@ -295,7 +295,7 @@ export class DatabaseService {
       throw new Error('Database not initialized');
     }
 
-    const existingDoc = await this.db.get<T>(id);
+    const existingDoc = (await this.db.get(id)) as T;
     const updatedDoc = {
       ...existingDoc,
       ...updates,

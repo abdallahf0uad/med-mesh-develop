@@ -25,7 +25,7 @@ export default function PatientDashboard() {
       const users = await userRepo.getAllUsers();
 
       if (patients.length > 0) {
-        setPatientData(patients[0]);
+        setPatientData(patients[0] as unknown as PatientDocument);
 
         // Find corresponding user record
         const correspondingUser = users.find(user =>
