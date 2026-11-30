@@ -181,9 +181,9 @@ export default function DoctorVerification(): React.JSX.Element {
         {/* Continue Button */}
         <View style={styles.buttonContainer}>
           <TouchableOpacity
-            style={[styles.continueButton, !hasSynced && styles.disabledButton]}
+            style={[styles.continueButton, !(Platform.OS === 'web' || hasSynced) && styles.disabledButton]}
             onPress={handleContinue}
-            disabled={!hasSynced}
+            disabled={Platform.OS !== 'web' && !hasSynced}
           >
             <Text style={styles.continueButtonText}>
               Continue to Dashboard

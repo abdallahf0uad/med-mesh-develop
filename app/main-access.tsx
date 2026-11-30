@@ -1,50 +1,86 @@
 import { Fonts } from '../constants/Fonts';
 import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import PasswordPrompt from '../components/PasswordPrompt';
+import { AuthRole, useAuth } from '../src/context/AuthContext';
+import { useDatabase } from '../src/context/DatabaseContext';
+
+const roleLabel = (role: AuthRole) => (role === 'doctor' ? 'doctor' : 'patient');
+const homeFor = (role: AuthRole) => (role === 'doctor' ? '/doctor/dashboard' : '/patient');
 
 export default function MainAccessScreen() {
   const router = useRouter();
+  const { deviceOwner, isInitialized } = useDatabase();
+  const { signIn, hasCredential, isAuthenticated, role } = useAuth();
+
   const [promptVisible, setPromptVisible] = useState(false);
-  const [targetRoute, setTargetRoute] = useState('');
-  const [accessType, setAccessType] = useState('');
+  const [requestedRole, setRequestedRole] = useState<AuthRole>('doctor');
 
-  const handleDoctorAccess = () => {
-    setTargetRoute('/doctor/dashboard');
-    setAccessType('Doctor');
-    setPromptVisible(true);
-  };
-
-  const handlePatientAccess = () => {
-    setTargetRoute('/patient');
-    setAccessType('Patient');
-    setPromptVisible(true);
-  };
-
-  const handlePasswordSubmit = () => {
-    setPromptVisible(false);
-    if (targetRoute === '/doctor/dashboard') {
-      router.push('/doctor/dashboard');
-    } else if (targetRoute === '/patient') {
-      router.push('/patient');
+  const openAccess = (targetRole: AuthRole) => {
+    if (!isInitialized) {
+      Alert.alert('Please Wait', 'The app is still starting. Try again in a moment.');
+      return;
     }
+    if (!deviceOwner) {
+      Alert.alert('No Profile Found', 'This device has no profile yet. Please sign up first.');
+      return;
+    }
+    if (deviceOwner.role !== targetRole) {
+      Alert.alert(
+        'Wrong Profile Type',
+        `This device is set up as a ${roleLabel(deviceOwner.role)} profile. ` +
+          `Use the ${roleLabel(deviceOwner.role)} login instead.`
+      );
+      return;
+    }
+    if (isAuthenticated && role === targetRole) {
+      router.push(homeFor(targetRole));
+      return;
+    }
+
+    setRequestedRole(targetRole);
+    setPromptVisible(true);
+  };
+
+  const handlePasswordSubmit = async (password: string): Promise<string | null> => {
+    if (!deviceOwner) {
+      return 'No profile exists on this device.';
+    }
+
+    const result = await signIn(
+      { id: deviceOwner.id, role: deviceOwner.role },
+      password
+    );
+    if (!result.ok) {
+      return result.error;
+    }
+
+    setPromptVisible(false);
+    router.push(homeFor(deviceOwner.role));
+    return null;
   };
 
   const handlePasswordCancel = () => {
     setPromptVisible(false);
-    setTargetRoute('');
-    setAccessType('');
   };
 
+  const needsPasswordSetup = deviceOwner ? !hasCredential(deviceOwner.id) : false;
+
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
       <PasswordPrompt
         visible={promptVisible}
         onClose={handlePasswordCancel}
         onSubmit={handlePasswordSubmit}
-        title={`${accessType} Access`}
-        subtitle={`Enter your ${accessType.toLowerCase()} password to continue`}
+        title={`${roleLabel(requestedRole)} Access`}
+        subtitle={
+          needsPasswordSetup
+            ? 'First sign-in: this password will be saved for this device'
+            : `Enter your ${roleLabel(requestedRole)} password to continue`
+        }
+        minLength={needsPasswordSetup ? 8 : 1}
+        submitLabel="Continue"
       />
       <View style={styles.mainScreen}>
         {/* Logo/Icon Section */}
@@ -68,7 +104,7 @@ export default function MainAccessScreen() {
         <View style={styles.buttonContainer}>
           <TouchableOpacity
             style={styles.accessButton}
-            onPress={handleDoctorAccess}
+            onPress={() => openAccess('doctor')}
             activeOpacity={0.7}
           >
             <Text style={styles.accessButtonText}>Doctor</Text>
@@ -76,14 +112,14 @@ export default function MainAccessScreen() {
 
           <TouchableOpacity
             style={styles.accessButton}
-            onPress={handlePatientAccess}
+            onPress={() => openAccess('patient')}
             activeOpacity={0.7}
           >
             <Text style={styles.accessButtonText}>Patient</Text>
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -91,6 +127,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F3F9F9',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },

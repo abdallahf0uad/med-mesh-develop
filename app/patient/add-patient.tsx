@@ -1,14 +1,27 @@
 import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Modal, FlatList, Alert, ActivityIndicator } from 'react-native';
+import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Modal, FlatList, Alert, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { useDatabase } from '../../src/hooks/useDatabase';
 import { PouchPatientRepository, PouchUserRepository } from '../../src/database/repositories';
 import { PatientDocument, UserDocument } from '../../src/database/types/pouchdb';
+import { User } from '../../src/database/types';
+import { useAuth } from '../../src/context/AuthContext';
+import {
+  firstError,
+  parseDateInput,
+  sanitizeText,
+  validateDateOfBirth,
+  validateEmail,
+  validateName,
+  validateOptionalText,
+  validatePhone,
+} from '../../src/utils/validation';
 
 export default function PatientScreen() {
   const router = useRouter();
-  const { repositories, currentUser, isInitializing, isInitialized, initializeDatabase, error: databaseError } = useDatabase();
+  const { repositories, currentUser, isInitializing, isInitialized, initializeDatabase, refreshCurrentUser, error: databaseError } = useDatabase();
+  const { setupRole, isAuthenticated } = useAuth();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
 
   const genderOptions = ['Male', 'Female'];
@@ -61,22 +74,55 @@ export default function PatientScreen() {
       return;
     }
 
-    // Validate required fields
-    const requiredFields = [
-      { field: 'firstName', name: 'First Name' },
-      { field: 'lastName', name: 'Last Name' },
-      { field: 'dateOfBirth', name: 'Date of Birth' },
-      { field: 'gender', name: 'Gender' },
-      { field: 'phoneNumber', name: 'Phone Number' },
-    ];
+    // --- Access control: never overwrite a profile we did not start --------
+    let existingOwner: User | null = null;
+    try {
+      existingOwner = await repositories.user.getDeviceUser();
+    } catch (ownerError) {
+      console.error('Failed to read the device profile:', ownerError);
+      Alert.alert('Error', 'Could not read the existing profile. Please try again.');
+      return;
+    }
 
-    const missingFields = requiredFields.filter(
-      ({ field }) => !formData[field as keyof typeof formData]
+    if (existingOwner) {
+      if (existingOwner.role !== 'patient') {
+        Alert.alert(
+          'Different Profile Type',
+          'This device is already registered with a doctor profile.'
+        );
+        return;
+      }
+
+      const allowedToEdit = isAuthenticated || setupRole === 'patient';
+      if (!allowedToEdit) {
+        Alert.alert(
+          'Profile Already Exists',
+          'Sign in with your password before changing this profile.'
+        );
+        router.replace('/onboarding');
+        return;
+      }
+    }
+
+    // --- Field validation (format, length, dates) -------------------------
+    const validationMessage = firstError(
+      validateName(formData.firstName, 'First name'),
+      validateName(formData.middleName, 'Middle name', false),
+      validateName(formData.lastName, 'Last name'),
+      validateDateOfBirth(formData.dateOfBirth),
+      validatePhone(formData.phoneNumber),
+      validateEmail(formData.email),
+      validateOptionalText(formData.address, 'Address', 200),
+      validateOptionalText(formData.medicalHistory, 'Medical history', 500)
     );
 
-    if (missingFields.length > 0) {
-      const fieldNames = missingFields.map(({ name }) => name).join(', ');
-      Alert.alert('Missing Information', `Please fill in the following required fields: ${fieldNames}`);
+    if (validationMessage) {
+      Alert.alert('Invalid Information', validationMessage);
+      return;
+    }
+
+    if (!formData.gender) {
+      Alert.alert('Missing Information', 'Please select a gender.');
       return;
     }
 
@@ -87,44 +133,33 @@ export default function PatientScreen() {
       setSuccess(false);
       console.log('Loading state set to true, error and success cleared');
 
-      // Parse date of birth if provided. Use explicit MM/DD/YYYY parsing because
-      // Hermes (RN's JS engine) returns NaN for `new Date("MM/DD/YYYY")` — only V8
-      // (web) parses that format leniently.
-      let dob = undefined;
-      if (formData.dateOfBirth.trim()) {
-        const parts = formData.dateOfBirth.split('/');
-        if (parts.length === 3) {
-          const [mm, dd, yyyy] = parts.map(Number);
-          dob = new Date(yyyy, mm - 1, dd);
-        }
-        if (!dob || isNaN(dob.getTime())) {
-          Alert.alert('Error', 'Please enter a valid date of birth');
-          return;
-        }
-      }
+      const dob = parseDateInput(formData.dateOfBirth) ?? undefined;
+      const firstName = sanitizeText(formData.firstName);
+      const middleName = sanitizeText(formData.middleName) || undefined;
+      const lastName = sanitizeText(formData.lastName);
+      const phoneNumber = sanitizeText(formData.phoneNumber);
+      const email = sanitizeText(formData.email) || undefined;
+      const address = sanitizeText(formData.address) || undefined;
+      const medicalHistory = sanitizeText(formData.medicalHistory) || undefined;
 
-      console.log('Creating patient data:', {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        dateOfBirth: dob
-      });
+      console.log('Creating patient data:', { firstName, lastName, dateOfBirth: dob });
 
-      // Generate a device ID for this patient user record
-      const deviceId = 'patient-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+      // Reuse the existing device id when re-saving, so old records stay linked.
+      const deviceId = existingOwner?.deviceId ?? 'patient-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
 
       // Create the patient with PouchDB structure matching PatientDocument interface
       const patientData = {
-        firstName: formData.firstName.trim(),
-        middleName: formData.middleName.trim() || undefined,
-        lastName: formData.lastName.trim(),
+        firstName,
+        middleName,
+        lastName,
         dateOfBirth: dob,
         patientIdentifiers: [
-          ...(formData.email ? [{ type: 'email' as const, value: formData.email.trim() }] : []),
-          { type: 'phone' as const, value: formData.phoneNumber.trim() }
+          ...(email ? [{ type: 'email' as const, value: email }] : []),
+          { type: 'phone' as const, value: phoneNumber }
         ],
         createdBy: deviceId,
         metadata: {
-          notes: `Phone: ${formData.phoneNumber}, Email: ${formData.email || 'Not provided'}, Address: ${formData.address || 'Not provided'}, Medical History: ${formData.medicalHistory || 'Not provided'}`,
+          notes: `Phone: ${phoneNumber}, Email: ${email || 'Not provided'}, Address: ${address || 'Not provided'}, Medical History: ${medicalHistory || 'Not provided'}`,
         },
       };
 
@@ -136,15 +171,16 @@ export default function PatientScreen() {
 
       // Create user record for the patient
       const userData = {
-        firstName: formData.firstName.trim(),
-        middleName: formData.middleName.trim() || undefined,
-        lastName: formData.lastName.trim(),
+        firstName,
+        middleName,
+        lastName,
         role: 'patient' as const,
         deviceId: deviceId,
         isActive: true,
       };
 
       await repositories.user.createOrUpdateUser(userData);
+      await refreshCurrentUser();
       console.log('User record created successfully');
 
       // Clear loading state, show success message and navigate
@@ -168,7 +204,7 @@ export default function PatientScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView style={styles.scrollView}>
         {/* Header */}
         <View style={styles.header}>
@@ -372,7 +408,7 @@ export default function PatientScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
-import { DatabaseProvider, UserProvider } from '../src/context';
+import { DatabaseProvider, UserProvider, AuthProvider } from '../src/context';
+import { AuthGate } from '../components/AuthGate';
 import GlobalHeader from '../components/GlobalHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
@@ -55,15 +56,21 @@ export default function Layout() {
   return (
     <DatabaseProvider>
       <UserProvider>
-        <SafeAreaView style={styles.container}>
-          {Platform.OS === 'web' || !NearbyConnectionProvider ? (
-            <Stack screenOptions={{ headerShown: false }}>{stackScreens}</Stack>
-          ) : (
-            <NearbyConnectionProvider>
-              <Stack screenOptions={{ headerShown: false }}>{stackScreens}</Stack>
-            </NearbyConnectionProvider>
-          )}
-        </SafeAreaView>
+        <AuthProvider>
+          <SafeAreaView style={styles.container}>
+            {/* AuthGate redirects to onboarding until a password has been
+                accepted, and blocks cross-role routes. */}
+            <AuthGate>
+              {Platform.OS === 'web' || !NearbyConnectionProvider ? (
+                <Stack screenOptions={{ headerShown: false, contentStyle: styles.contentStyle }}>{stackScreens}</Stack>
+              ) : (
+                <NearbyConnectionProvider>
+                  <Stack screenOptions={{ headerShown: false, contentStyle: styles.contentStyle }}>{stackScreens}</Stack>
+                </NearbyConnectionProvider>
+              )}
+            </AuthGate>
+          </SafeAreaView>
+        </AuthProvider>
       </UserProvider>
     </DatabaseProvider>
   );
@@ -72,5 +79,11 @@ export default function Layout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#F3F9F9',
+  },
+  contentStyle: {
+    maxWidth: 600,
+    width: '100%',
+    alignSelf: 'center',
   },
 });

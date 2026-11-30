@@ -1,31 +1,66 @@
 import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Alert } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView } from 'react-native';
+import { useAuth } from '../../src/context/AuthContext';
+import { useDatabase } from '../../src/context/DatabaseContext';
+import { validateNewPassword } from '../../src/utils/validation';
 
 export default function CreateDoctorPasswordScreen() {
   const router = useRouter();
+  const { signUp } = useAuth();
+  const { deviceOwner, repositories, refreshCurrentUser } = useDatabase();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const handleCreatePassword = () => {
+  const handleCreatePassword = async () => {
+    if (saving) return;
+
+    const passwordError = validateNewPassword(password);
+    if (passwordError) {
+      setError(passwordError);
+      return;
+    }
     if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
+      setError('Passwords do not match.');
       return;
     }
-    if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
-      return;
+
+    setSaving(true);
+    setError(null);
+
+    try {
+      const owner = deviceOwner ?? (await repositories.user.getDeviceUser());
+      if (!owner) {
+        setError('No profile was found on this device. Please fill in the profile form again.');
+        return;
+      }
+      if (owner.role !== 'doctor') {
+        setError('This device is set up as a patient profile, not a doctor profile.');
+        return;
+      }
+
+      const result = await signUp({ id: owner.id, role: 'doctor' }, password);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
+      await refreshCurrentUser();
+      router.push('/doctor/verification');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the password. Please try again.');
+    } finally {
+      setSaving(false);
     }
-    
-    // Navigate to verification screen
-    router.push('/doctor/verification');
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView style={styles.scrollView}>
         {/* Header */}
         <View style={styles.header}>
@@ -89,22 +124,33 @@ export default function CreateDoctorPasswordScreen() {
           <View style={styles.requirementsContainer}>
             <Text style={styles.requirementsTitle}>Password Requirements:</Text>
             <Text style={styles.requirement}>• At least 8 characters long</Text>
+            <Text style={styles.requirement}>• Contains at least one letter and one number</Text>
             <Text style={styles.requirement}>• Both passwords must match</Text>
           </View>
+
+          {error && <Text style={styles.errorText}>{error}</Text>}
         </View>
 
       </ScrollView>
 
       {/* Button Row — outside ScrollView so taps always register */}
       <View style={styles.buttonRow}>
-        <TouchableOpacity style={styles.cancelButton} onPress={() => router.push('/doctor/add-profile')}>
+        <TouchableOpacity style={styles.cancelButton} onPress={() => router.push('/doctor/add-profile')} disabled={saving}>
           <Text style={styles.cancelButtonText}>Back</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.submitButton} onPress={handleCreatePassword}>
-          <Text style={styles.submitButtonText}>Create Account</Text>
+        <TouchableOpacity
+          style={[styles.submitButton, saving && styles.submitButtonDisabled]}
+          onPress={handleCreatePassword}
+          disabled={saving}
+        >
+          {saving ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.submitButtonText}>Create Account</Text>
+          )}
         </TouchableOpacity>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -229,6 +275,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#5A7378',
     marginBottom: 4,
+  },
+  errorText: {
+    marginTop: 16,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: '#FEE2E2',
+    color: '#D64545',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  submitButtonDisabled: {
+    opacity: 0.6,
   },
   buttonRow: {
     flexDirection: 'row',

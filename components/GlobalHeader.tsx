@@ -2,10 +2,12 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNearbyConnection } from '../context/NearbyConnectionContext';
+import { useAuth } from '../src/context/AuthContext';
 import PasswordPrompt from './PasswordPrompt';
 
 export default function GlobalHeader() {
   const router = useRouter();
+  const { confirmPassword } = useAuth();
   const { connectionStatus, disconnect, sendTestMessage, connectedPeer } = useNearbyConnection();
   const [promptVisible, setPromptVisible] = useState(false);
   const animatedValue = useRef(new Animated.Value(0)).current;
@@ -33,9 +35,17 @@ export default function GlobalHeader() {
     setPromptVisible(true);
   };
 
-  const handlePasswordSubmit = () => {
+  const handlePasswordSubmit = (password: string): string | null => {
+    // Syncing moves medical data between devices, so it needs the account
+    // password rather than a simple confirmation tap.
+    const error = confirmPassword(password);
+    if (error) {
+      return error;
+    }
+
     setPromptVisible(false);
     router.push('/sync');
+    return null;
   };
 
   const connectionText =

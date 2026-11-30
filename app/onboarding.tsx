@@ -1,30 +1,131 @@
 import { Fonts } from '../constants/Fonts';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import PasswordPrompt from '../components/PasswordPrompt';
+import { AuthRole, useAuth } from '../src/context/AuthContext';
+import { useDatabase } from '../src/context/DatabaseContext';
+
+const roleLabel = (role: AuthRole) => (role === 'doctor' ? 'doctor' : 'patient');
+const homeFor = (role: AuthRole) => (role === 'doctor' ? '/doctor/dashboard' : '/patient');
 
 export default function Onboarding() {
   const router = useRouter();
-  const [promptVisible, setPromptVisible] = useState(false);
-  const [targetRoute, setTargetRoute] = useState('');
+  const { deviceOwner, isDeviceSetup, isInitialized } = useDatabase();
+  const { signIn, hasCredential, beginSetup, cancelSetup, isAuthenticated, role } = useAuth();
 
-  const handleNavigation = (route: string) => {
-    setTargetRoute(route);
+  const [promptVisible, setPromptVisible] = useState(false);
+  const [promptMode, setPromptMode] = useState<'login' | 'sync'>('login');
+
+  // Coming back here always abandons a half-finished sign-up, so the route
+  // guard stops allowing the profile-creation screens.
+  useEffect(() => {
+    cancelSetup();
+  }, [cancelSetup]);
+
+  const startSignup = (targetRole: AuthRole) => {
+    if (!isInitialized) {
+      Alert.alert('Please Wait', 'The app is still starting. Try again in a moment.');
+      return;
+    }
+    if (isDeviceSetup) {
+      Alert.alert(
+        'Profile Already Exists',
+        'This device already has a profile. Sign in with your password instead.'
+      );
+      return;
+    }
+
+    beginSetup(targetRole);
+    router.push(targetRole === 'doctor' ? '/doctor/add-profile' : '/patient/add-patient');
+  };
+
+  const openLogin = (targetRole: AuthRole) => {
+    if (!isInitialized) {
+      Alert.alert('Please Wait', 'The app is still starting. Try again in a moment.');
+      return;
+    }
+    if (!deviceOwner) {
+      Alert.alert('No Profile Found', 'This device has no profile yet. Please sign up first.');
+      return;
+    }
+    if (deviceOwner.role !== targetRole) {
+      Alert.alert(
+        'Wrong Profile Type',
+        `This device is set up as a ${roleLabel(deviceOwner.role)} profile. ` +
+          `Use the ${roleLabel(deviceOwner.role)} login instead.`
+      );
+      return;
+    }
+    if (isAuthenticated && role === targetRole) {
+      router.push(homeFor(targetRole));
+      return;
+    }
+
+    setPromptMode('login');
     setPromptVisible(true);
   };
 
-  const handlePasswordSubmit = () => {
-    setPromptVisible(false);
-    router.push(targetRoute as any);
+  const openSync = () => {
+    if (!isInitialized) {
+      Alert.alert('Please Wait', 'The app is still starting. Try again in a moment.');
+      return;
+    }
+    if (!deviceOwner) {
+      Alert.alert('No Profile Found', 'This device has no profile yet. Please sign up first.');
+      return;
+    }
+    if (isAuthenticated) {
+      router.push('/sync');
+      return;
+    }
+
+    setPromptMode('sync');
+    setPromptVisible(true);
   };
 
+  const handlePasswordSubmit = async (password: string): Promise<string | null> => {
+    if (!deviceOwner) {
+      return 'No profile exists on this device.';
+    }
+
+    const result = await signIn(
+      { id: deviceOwner.id, role: deviceOwner.role },
+      password
+    );
+    if (!result.ok) {
+      return result.error;
+    }
+
+    setPromptVisible(false);
+
+    if (promptMode === 'sync') {
+      router.push('/sync');
+      return null;
+    }
+
+    router.push(homeFor(deviceOwner.role));
+    return null;
+  };
+
+  const needsPasswordSetup = deviceOwner ? !hasCredential(deviceOwner.id) : false;
+  const promptSubtitle =
+    promptMode === 'sync'
+      ? 'Enter your password to sync with another device'
+      : needsPasswordSetup
+        ? 'First sign-in: this password will be saved for this device'
+        : 'Enter your password to continue';
+
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
       <PasswordPrompt
         visible={promptVisible}
         onClose={() => setPromptVisible(false)}
         onSubmit={handlePasswordSubmit}
+        title={promptMode === 'sync' ? 'Confirm Password' : 'Sign In'}
+        subtitle={promptSubtitle}
+        minLength={needsPasswordSetup ? 8 : 1}
+        submitLabel={promptMode === 'sync' ? 'Continue' : 'Sign In'}
       />
       <View style={styles.mainScreen}>
         {/* Logo Section */}
@@ -50,14 +151,14 @@ export default function Onboarding() {
         <View style={styles.buttonContainer}>
           <TouchableOpacity
             style={styles.doctorButton}
-            onPress={() => router.push('/doctor/add-profile')}
+            onPress={() => startSignup('doctor')}
           >
             <Text style={styles.buttonText}>Sign up Doctor Profile</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.patientButton}
-            onPress={() => router.push('/patient/add-patient')}
+            onPress={() => startSignup('patient')}
           >
             <Text style={styles.buttonText}>Sign up Patient Profile</Text>
           </TouchableOpacity>
@@ -65,27 +166,27 @@ export default function Onboarding() {
           <Text style={styles.loginText}>Already have a profile?</Text>
           <TouchableOpacity
             style={styles.loginButton}
-            onPress={() => handleNavigation('/doctor/dashboard')}
+            onPress={() => openLogin('doctor')}
           >
             <Text style={styles.loginButtonText}>Doctor Login</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.loginButton}
-            onPress={() => handleNavigation('/patient')}
+            onPress={() => openLogin('patient')}
           >
             <Text style={styles.loginButtonText}>Patient Login</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.syncButton}
-            onPress={() => handleNavigation('/sync')}
+            onPress={openSync}
           >
             <Text style={styles.loginButtonText}>Sync Devices</Text>
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -93,6 +194,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F3F9F9',
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   mainScreen: {
     flex: 1,

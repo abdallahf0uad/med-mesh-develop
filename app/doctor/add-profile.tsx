@@ -1,12 +1,26 @@
 import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Modal, FlatList, Alert } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Modal, FlatList, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { DatabaseService } from '../../src/database/services/DatabaseService';
 import { PouchUserRepository } from '../../src/database/repositories';
+import { useAuth } from '../../src/context/AuthContext';
+import { useDatabase } from '../../src/context/DatabaseContext';
+import {
+  firstError,
+  parseDateInput,
+  sanitizeText,
+  validateDateOfBirth,
+  validateEmail,
+  validateName,
+  validateOptionalText,
+  validatePhone,
+} from '../../src/utils/validation';
 
 export default function AddDoctorProfile() {
   const router = useRouter();
+  const { setupRole, isAuthenticated } = useAuth();
+  const { refreshCurrentUser } = useDatabase();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
   const [specialtyModalVisible, setSpecialtyModalVisible] = useState(false);
   const dbReady = useRef(false);
@@ -64,23 +78,38 @@ export default function AddDoctorProfile() {
   };
 
   const handleSubmit = async () => {
-    // Validate required fields
-    const requiredFields = [
-      { field: 'firstName', name: 'First Name' },
-      { field: 'lastName', name: 'Last Name' },
-      { field: 'dateOfBirth', name: 'Date of Birth' },
-      { field: 'gender', name: 'Gender' },
-      { field: 'phoneNumber', name: 'Phone Number' },
-      { field: 'specialty', name: 'Specialty' },
-    ];
-
-    const missingFields = requiredFields.filter(
-      ({ field }) => !formData[field as keyof typeof formData]
+    // --- Field validation (format, length, dates) -------------------------
+    const validationMessage = firstError(
+      validateName(formData.firstName, 'First name'),
+      validateName(formData.middleName, 'Middle name', false),
+      validateName(formData.lastName, 'Last name'),
+      validateDateOfBirth(formData.dateOfBirth),
+      validatePhone(formData.phoneNumber),
+      validateEmail(formData.email),
+      validateOptionalText(formData.address, 'Address', 200),
+      validateOptionalText(formData.licenseNumber, 'License number', 60),
+      validateOptionalText(formData.hospitalClinic, 'Hospital or clinic', 120),
+      validateOptionalText(formData.certifications, 'Certifications', 500),
+      validateOptionalText(formData.bio, 'Professional bio', 500)
     );
 
-    if (missingFields.length > 0) {
-      const fieldNames = missingFields.map(({ name }) => name).join(', ');
-      Alert.alert('Missing Information', `Please fill in the following required fields: ${fieldNames}`);
+    if (validationMessage) {
+      Alert.alert('Invalid Information', validationMessage);
+      return;
+    }
+
+    if (!formData.gender) {
+      Alert.alert('Missing Information', 'Please select a gender.');
+      return;
+    }
+    if (!formData.specialty) {
+      Alert.alert('Missing Information', 'Please select a specialty.');
+      return;
+    }
+
+    const years = sanitizeText(formData.yearsOfExperience);
+    if (years && (!/^\d{1,2}$/.test(years) || Number(years) > 80)) {
+      Alert.alert('Invalid Information', 'Years of experience must be a number between 0 and 80.');
       return;
     }
 
@@ -90,28 +119,61 @@ export default function AddDoctorProfile() {
       }
 
       const userRepo = new PouchUserRepository();
-      const deviceId = 'device-' + Date.now();
 
-      // Create or update the doctor user with full profile
+      // --- Access control: never overwrite a profile we did not start -----
+      const existingOwner = await userRepo.getDeviceUser();
+      if (existingOwner) {
+        if (existingOwner.role !== 'doctor') {
+          Alert.alert(
+            'Different Profile Type',
+            'This device is already registered with a patient profile.'
+          );
+          return;
+        }
+
+        const allowedToEdit = isAuthenticated || setupRole === 'doctor';
+        if (!allowedToEdit) {
+          Alert.alert(
+            'Profile Already Exists',
+            'Sign in with your password before changing this profile.'
+          );
+          router.replace('/onboarding');
+          return;
+        }
+      }
+
+      // Keep the original device id so previously created records stay linked.
+      const deviceId = existingOwner?.deviceId ?? `device-${Date.now()}`;
+      const dateOfBirth = parseDateInput(formData.dateOfBirth);
+      const dateOfBirthValue = dateOfBirth
+        ? `${dateOfBirth.getFullYear()}-${String(dateOfBirth.getMonth() + 1).padStart(2, '0')}-${String(
+            dateOfBirth.getDate()
+          ).padStart(2, '0')}`
+        : undefined;
+
+      // Create or update the doctor user with the sanitised profile.
       await userRepo.createOrUpdateUser({
-        firstName: formData.firstName,
-        middleName: formData.middleName || undefined,
-        lastName: formData.lastName,
+        firstName: sanitizeText(formData.firstName),
+        middleName: sanitizeText(formData.middleName) || undefined,
+        lastName: sanitizeText(formData.lastName),
         role: 'doctor',
-        deviceId: deviceId,
-        dateOfBirth: formData.dateOfBirth || undefined,
+        deviceId,
+        dateOfBirth: dateOfBirthValue,
         gender: formData.gender || undefined,
-        phoneNumber: formData.phoneNumber || undefined,
-        email: formData.email || undefined,
-        address: formData.address || undefined,
-        licenseNumber: formData.licenseNumber || undefined,
+        phoneNumber: sanitizeText(formData.phoneNumber),
+        email: sanitizeText(formData.email) || undefined,
+        address: sanitizeText(formData.address) || undefined,
+        licenseNumber: sanitizeText(formData.licenseNumber) || undefined,
         specialty: formData.specialty || undefined,
-        yearsOfExperience: formData.yearsOfExperience || undefined,
-        hospitalClinic: formData.hospitalClinic || undefined,
-        medicalLicense: formData.medicalLicense || undefined,
-        certifications: formData.certifications || undefined,
-        bio: formData.bio || undefined,
+        yearsOfExperience: years || undefined,
+        hospitalClinic: sanitizeText(formData.hospitalClinic) || undefined,
+        medicalLicense: sanitizeText(formData.medicalLicense) || undefined,
+        certifications: sanitizeText(formData.certifications) || undefined,
+        bio: sanitizeText(formData.bio) || undefined,
       });
+
+      // Make the fresh profile visible to the rest of the app.
+      await refreshCurrentUser();
     } catch (error) {
       console.error('Error saving doctor profile:', error);
       Alert.alert('Error', 'Failed to save doctor profile. Please try again.');
@@ -122,7 +184,10 @@ export default function AddDoctorProfile() {
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <ScrollView style={styles.scrollView}>
         {/* Header */}
         <View style={styles.header}>
@@ -398,7 +463,7 @@ export default function AddDoctorProfile() {
           </View>
         </View>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

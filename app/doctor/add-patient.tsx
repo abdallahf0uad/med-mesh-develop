@@ -12,9 +12,21 @@ import {
   ScrollView,
   Modal,
   FlatList,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useDatabase } from '../../src/hooks/useDatabase';
 import { PouchPatientRepository, PouchUserRepository } from '../../src/database/repositories';
+import {
+  firstError,
+  parseDateInput,
+  sanitizeText,
+  validateDateOfBirth,
+  validateEmail,
+  validateName,
+  validateOptionalText,
+  validatePhone,
+} from '../../src/utils/validation';
 
 export default function AddPatient(): React.JSX.Element {
   const router = useRouter();
@@ -76,19 +88,30 @@ export default function AddPatient(): React.JSX.Element {
       return;
     }
 
-    // Validate required fields - only First Name is mandatory
-    const requiredFields = [
-      { field: 'firstName', name: 'First Name' },
-    ];
-
-    const missingFields = requiredFields.filter(
-      ({ field }) => !formData[field as keyof typeof formData]
+    // --- Field validation (format, length, dates) -------------------------
+    const validationMessage = firstError(
+      validateName(formData.firstName, 'First name'),
+      validateName(formData.middleName, 'Middle name', false),
+      validateName(formData.lastName, 'Last name', false),
+      formData.dateOfBirth.trim() ? validateDateOfBirth(formData.dateOfBirth) : null,
+      formData.phoneNumber.trim() ? validatePhone(formData.phoneNumber) : null,
+      validateEmail(formData.email),
+      validateOptionalText(formData.address, 'Address', 200),
+      validateOptionalText(formData.medicalHistory, 'Medical history', 500)
     );
 
-    if (missingFields.length > 0) {
-      const fieldNames = missingFields.map(({ name }) => name).join(', ');
-      Alert.alert('Missing Information', `Please fill in the following required fields: ${fieldNames}`);
+    if (validationMessage) {
+      Alert.alert('Invalid Information', validationMessage);
       return;
+    }
+
+    if (formData.phoneNumber.trim()) {
+      const phone = sanitizeText(formData.phoneNumber);
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 6 || digits.length > 15) {
+        Alert.alert('Invalid Information', 'Phone number must contain between 6 and 15 digits.');
+        return;
+      }
     }
 
     try {
@@ -98,32 +121,35 @@ export default function AddPatient(): React.JSX.Element {
       setSuccess(false);
       console.log('Loading state set to true, error and success cleared');
 
-      // Parse date of birth if provided
+      // Parse `YYYY-MM-DD` or `MM/DD/YYYY` explicitly: Hermes does not accept
+      // every human-readable date format that V8 does.
       let dob = undefined;
       if (formData.dateOfBirth.trim()) {
-        dob = new Date(formData.dateOfBirth);
-        if (isNaN(dob.getTime())) {
-          Alert.alert('Error', 'Please enter a valid date of birth');
-          return;
-        }
+        dob = parseDateInput(formData.dateOfBirth) ?? undefined;
       }
 
-      console.log('Creating patient data:', {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        dateOfBirth: dob
-      });
+      const firstName = sanitizeText(formData.firstName);
+      const middleName = sanitizeText(formData.middleName) || undefined;
+      const lastName = sanitizeText(formData.lastName);
+      const phoneNumber = sanitizeText(formData.phoneNumber);
+      const email = sanitizeText(formData.email) || undefined;
+      const address = sanitizeText(formData.address) || undefined;
+      const medicalHistory = sanitizeText(formData.medicalHistory) || undefined;
+
+      console.log('Creating patient data:', { firstName, lastName, dateOfBirth: dob });
 
       // Create the patient with PouchDB structure matching PatientDocument interface
       const patientData = {
-        firstName: formData.firstName.trim(),
-        middleName: formData.middleName.trim() || undefined,
-        lastName: formData.lastName.trim(),
+        firstName,
+        middleName,
+        lastName,
         dateOfBirth: dob,
-        patientIdentifiers: [] as { type: 'email' | 'phone' | 'medical_id' | 'other'; value: string }[], // Required field, can be empty initially
+        patientIdentifiers: phoneNumber
+          ? [{ type: 'phone' as const, value: phoneNumber }]
+          : [],
         createdBy: currentUser.deviceId,
         metadata: {
-          notes: `Phone: ${formData.phoneNumber}, Email: ${formData.email || 'Not provided'}, Address: ${formData.address || 'Not provided'}, Medical History: ${formData.medicalHistory || 'Not provided'}`,
+          notes: `Phone: ${phoneNumber || 'Not provided'}, Email: ${email || 'Not provided'}, Address: ${address || 'Not provided'}, Medical History: ${medicalHistory || 'Not provided'}`,
         },
       };
 
@@ -163,7 +189,7 @@ export default function AddPatient(): React.JSX.Element {
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView style={styles.scrollView}>
         {/* Header */}
         <View style={styles.header}>
@@ -369,7 +395,7 @@ export default function AddPatient(): React.JSX.Element {
           </View>
         </View>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

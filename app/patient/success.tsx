@@ -1,7 +1,7 @@
 import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export default function PatientSuccessScreen() {
   const router = useRouter();
@@ -15,7 +15,7 @@ export default function PatientSuccessScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
       <View style={styles.mainScreen}>
         {/* Success Icon */}
         <View style={styles.iconContainer}>
@@ -49,7 +49,7 @@ export default function PatientSuccessScreen() {
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
