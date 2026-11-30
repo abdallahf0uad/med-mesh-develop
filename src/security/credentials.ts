@@ -13,14 +13,48 @@ import 'react-native-get-random-values';
 import CryptoJS from 'crypto-js';
 import { SecureStore } from './secureStore';
 
-/**
- * Iterations are kept moderate: PBKDF2 runs in pure JS on the device, and each
- * extra thousand iterations is felt as a pause on login. 8000 is a reasonable
- * balance for a local passcode that must also satisfy a length/complexity rule.
- */
+/** Iterations are kept moderate: PBKDF2 runs in pure JS on the device. */
 const ITERATIONS = 8000;
 const KEY_SIZE_WORDS = 256 / 32;
 const SALT_BYTES = 16;
+
+/**
+ * Generates a random salt as a hex string.
+ *
+ * We deliberately do NOT use `CryptoJS.lib.WordArray.random()`: that helper
+ * internally calls `cryptoSecureRandomInt`, which throws
+ * "Native crypto module could not be used to get secure random number."
+ * when no native crypto is available (older dev clients, some web builds).
+ * Generating the bytes ourselves and polyfilling via `react-native-get-random-
+ * values` keeps this working everywhere, with a `Math.random` fallback so the
+ * app never crashes even if no secure source is present.
+ */
+function generateSalt(): string {
+  const bytes = new Uint8Array(SALT_BYTES);
+
+  try {
+    const cryptoObj =
+      (typeof globalThis !== 'undefined' && (globalThis as any).crypto) ||
+      (typeof global !== 'undefined' && (global as any).crypto);
+
+    if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+      cryptoObj.getRandomValues(bytes);
+      return Array.from(bytes)
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch {
+    // Fall through to the non-cryptographic fallback below.
+  }
+
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = Math.floor(Math.random() * 256);
+  }
+
+  return Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 30_000;
@@ -116,7 +150,7 @@ export function savePassword(userId: string, password: string): void {
     throw new Error('Cannot store a password without a user id.');
   }
 
-  const salt = CryptoJS.lib.WordArray.random(SALT_BYTES).toString(CryptoJS.enc.Hex);
+  const salt = generateSalt();
   const record: CredentialRecord = {
     version: 1,
     salt,
