@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, ScrollView, TextInput, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -183,7 +184,7 @@ export default function ProfileSettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
@@ -194,14 +195,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   backButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -218,11 +219,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   saveButton: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#16A085',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 8,
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 20,
     marginBottom: 20,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -250,13 +251,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 16,
   },
   row: {
@@ -270,25 +271,25 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#374151',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   input: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    fontFamily: 'Arial, sans-serif',
-    color: '#1e293b',
+    fontFamily: Fonts.system,
+    color: '#12343B',
   },
   actionButton: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     borderRadius: 8,
     paddingVertical: 16,
     paddingHorizontal: 20,
@@ -298,13 +299,13 @@ const styles = StyleSheet.create({
   actionButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   dangerButton: {
-    borderColor: '#ef4444',
+    borderColor: '#D64545',
   },
   dangerText: {
-    color: '#ef4444',
+    color: '#D64545',
   },
 });

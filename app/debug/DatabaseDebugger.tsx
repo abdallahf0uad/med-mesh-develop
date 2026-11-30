@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 20,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#E6F5F5',
   },
   title: {
     fontSize: 24,
@@ -157,17 +157,17 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 16,
     textAlign: 'center',
-    color: '#666',
+    color: '#5A7378',
   },
   infoSection: {
-    backgroundColor: '#e3f2fd',
+    backgroundColor: '#E6F5F5',
     padding: 15,
     borderRadius: 8,
     marginBottom: 20,
   },
   infoText: {
     fontSize: 14,
-    color: '#1976d2',
+    color: '#0F8B8D',
   },
   buttonSection: {
     flexDirection: 'row',
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   button: {
-    backgroundColor: '#2196f3',
+    backgroundColor: '#0F8B8D',
     paddingHorizontal: 15,
     paddingVertical: 10,
     borderRadius: 5,
@@ -184,10 +184,10 @@ const styles = StyleSheet.create({
     minWidth: 150,
   },
   refreshButton: {
-    backgroundColor: '#4caf50',
+    backgroundColor: '#16A085',
   },
   dangerButton: {
-    backgroundColor: '#f44336',
+    backgroundColor: '#D64545',
   },
   buttonText: {
     color: 'white',
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: '#D6E6E8',
   },
   listSection: {
     flex: 1,
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: '#D6E6E8',
   },
   patientName: {
     fontSize: 16,
@@ -228,11 +228,11 @@ const styles = StyleSheet.create({
   },
   patientId: {
     fontSize: 12,
-    color: '#666',
+    color: '#5A7378',
     marginBottom: 3,
   },
   patientDate: {
     fontSize: 12,
-    color: '#888',
+    color: '#5A7378',
   },
 });

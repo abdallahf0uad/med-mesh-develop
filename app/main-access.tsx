@@ -1,3 +1,4 @@
+import { Fonts } from '../constants/Fonts';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -89,7 +90,7 @@ export default function MainAccessScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#F3F9F9',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 40,
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -117,10 +118,10 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#f0f4f8',
+    backgroundColor: '#F3F9F9',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -140,15 +141,15 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
     letterSpacing: 0.5,
   },
   tagline: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
     letterSpacing: 0.3,
   },
@@ -157,12 +158,12 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   accessButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 18,
     paddingHorizontal: 32,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -175,7 +176,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 17,
     fontWeight: '700',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     letterSpacing: 0.5,
   },
 });

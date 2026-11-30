@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { format } from 'date-fns'; // Install date-fns for date formatting
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -757,7 +758,7 @@ This prescription is valid for one year from the date written. Refills must be r
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3b82f6" />
+        <ActivityIndicator size="large" color="#0F8B8D" />
         <Text style={styles.loadingText}>Loading patient data...</Text>
       </View>
     );
@@ -982,7 +983,7 @@ This prescription is valid for one year from the date written. Refills must be r
               value={searchText}
               onChangeText={handleSearch}
               autoFocus={true}
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#5A7378"
             />
 
             {searchText.trim().length > 0 && searchResults.length === 0 && (
@@ -1037,26 +1038,26 @@ const HighlightedSearchText = ({ text, keyword }: { text: string; keyword: strin
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   patientHeader: {
     backgroundColor: '#ffffff',
     paddingVertical: 24,
     paddingHorizontal: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   patientName: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   patientId: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   actionBar: {
     flexDirection: 'row',
@@ -1065,30 +1066,30 @@ const styles = StyleSheet.create({
     gap: 12,
     backgroundColor: '#ffffff',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   actionButton: {
     flex: 1,
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
     paddingVertical: 12,
     paddingHorizontal: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     gap: 6,
   },
   addButton: {
-    backgroundColor: '#3b82f6',
-    borderColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
+    borderColor: '#0F8B8D',
   },
   iconCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#D6E6E8',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1098,22 +1099,22 @@ const styles = StyleSheet.create({
   iconText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#64748b',
+    color: '#5A7378',
   },
   addIconText: {
-    color: '#3b82f6',
+    color: '#0F8B8D',
   },
   actionButtonText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   addButtonText: {
     color: '#ffffff',
   },
   activeFilterIcon: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
   },
   activeFilterText: {
     color: '#ffffff',
@@ -1125,11 +1126,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
   },
   filterBadgeText: {
     fontSize: 8,
-    color: '#ef4444',
+    color: '#D64545',
   },
   filterMenu: {
     backgroundColor: '#ffffff',
@@ -1137,7 +1138,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 8,
     borderRadius: 12,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -1146,14 +1147,14 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 5,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     overflow: 'hidden',
   },
   filterMenuHeader: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 8,
@@ -1161,7 +1162,7 @@ const styles = StyleSheet.create({
   },
   filterDivider: {
     height: 8,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
     marginVertical: 4,
   },
   filterOption: {
@@ -1171,24 +1172,24 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: '#E6F5F5',
   },
   activeFilterOption: {
-    backgroundColor: '#f0f9ff',
+    backgroundColor: '#E6F5F5',
   },
   filterOptionText: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     fontWeight: '500',
   },
   activeFilterOptionText: {
-    color: '#3b82f6',
+    color: '#0F8B8D',
     fontWeight: '600',
   },
   checkmark: {
     fontSize: 16,
-    color: '#3b82f6',
+    color: '#0F8B8D',
     fontWeight: 'bold',
   },
   recordsSection: {
@@ -1205,13 +1206,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   clearFilterText: {
     fontSize: 14,
-    color: '#3b82f6',
-    fontFamily: 'Arial, sans-serif',
+    color: '#0F8B8D',
+    fontFamily: Fonts.system,
     fontWeight: '600',
   },
   recordsContainer: {
@@ -1222,7 +1223,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -1231,7 +1232,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   recordCardHeader: {
     flexDirection: 'row',
@@ -1242,8 +1243,8 @@ const styles = StyleSheet.create({
   recordTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     flex: 1,
     marginRight: 8,
   },
@@ -1261,18 +1262,18 @@ const styles = StyleSheet.create({
   syncBadgeText: {
     fontSize: 10,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   syncedText: {
-    color: '#16a34a',
+    color: '#16A085',
   },
   localText: {
     color: '#d97706',
   },
   recordPreview: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     lineHeight: 20,
     marginBottom: 12,
   },
@@ -1283,12 +1284,12 @@ const styles = StyleSheet.create({
   },
   recordDate: {
     fontSize: 12,
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   recordArrow: {
     fontSize: 20,
-    color: '#cbd5e1',
+    color: '#D6E6E8',
     fontWeight: 'bold',
   },
   searchModalOverlay: {
@@ -1304,7 +1305,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 600,
     maxHeight: '80%',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -1319,28 +1320,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   searchModalTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   searchModalClose: {
     fontSize: 22,
-    color: '#64748b',
+    color: '#5A7378',
     fontWeight: 'bold',
   },
   searchInput: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 16,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     margin: 20,
     marginBottom: 12,
   },
@@ -1350,8 +1351,8 @@ const styles = StyleSheet.create({
   },
   noResultsText: {
     fontSize: 14,
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   searchResultsContainer: {
     maxHeight: 400,
@@ -1364,32 +1365,32 @@ const styles = StyleSheet.create({
   searchResultTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#3b82f6',
-    fontFamily: 'Arial, sans-serif',
+    color: '#0F8B8D',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   searchResultItem: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
     borderRadius: 8,
     padding: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   searchResultText: {
     fontSize: 14,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     lineHeight: 20,
     flex: 1,
     marginRight: 8,
   },
   searchResultArrow: {
     fontSize: 18,
-    color: '#cbd5e1',
+    color: '#D6E6E8',
     fontWeight: 'bold',
   },
   highlightedKeyword: {
@@ -1402,19 +1403,19 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   loadingText: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginTop: 16,
     textAlign: 'center',
   },
   errorText: {
     fontSize: 16,
-    color: '#ef4444',
-    fontFamily: 'Arial, sans-serif',
+    color: '#D64545',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
 });

@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useState, useEffect } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View, ActivityIndicator } from 'react-native';
@@ -239,7 +240,7 @@ export default function MedicalRecordsScreen() {
       {/* Records List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#3b82f6" />
+          <ActivityIndicator size="large" color="#0F8B8D" />
           <Text style={styles.loadingText}>Loading medical records...</Text>
         </View>
       ) : (
@@ -263,7 +264,7 @@ export default function MedicalRecordsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   patientInfo: {
     marginBottom: 20,
@@ -279,14 +280,14 @@ const styles = StyleSheet.create({
   patientName: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   patientId: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   actionButtons: {
     flexDirection: 'row',
@@ -300,8 +301,8 @@ const styles = StyleSheet.create({
     padding: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    shadowColor: '#000000',
+    borderColor: '#D6E6E8',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -316,14 +317,14 @@ const styles = StyleSheet.create({
   iconText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#64748b',
+    color: '#5A7378',
     marginBottom: 4,
   },
   actionButtonText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   filterBadge: {
     position: 'absolute',
@@ -332,15 +333,15 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
   },
   filterMenu: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
     borderRadius: 12,
     padding: 16,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   filterSection: {
     marginBottom: 16,
@@ -348,8 +349,8 @@ const styles = StyleSheet.create({
   filterMenuHeader: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     letterSpacing: 0.5,
     marginBottom: 12,
   },
@@ -365,25 +366,25 @@ const styles = StyleSheet.create({
   },
   filterOptionText: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   checkmark: {
     fontSize: 16,
-    color: '#3b82f6',
+    color: '#0F8B8D',
     fontWeight: 'bold',
   },
   clearFilters: {
     paddingVertical: 12,
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#D6E6E8',
     marginTop: 8,
   },
   clearFilterText: {
     fontSize: 14,
-    color: '#3b82f6',
-    fontFamily: 'Arial, sans-serif',
+    color: '#0F8B8D',
+    fontFamily: Fonts.system,
     fontWeight: '600',
   },
   recordsSection: {
@@ -394,8 +395,8 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   recordsList: {
     paddingHorizontal: 20,
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -416,7 +417,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   recordHeader: {
     flexDirection: 'row',
@@ -427,8 +428,8 @@ const styles = StyleSheet.create({
   recordTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     flex: 1,
     marginRight: 12,
   },
@@ -446,18 +447,18 @@ const styles = StyleSheet.create({
   syncBadgeText: {
     fontSize: 10,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   syncedText: {
-    color: '#16a34a',
+    color: '#16A085',
   },
   localText: {
     color: '#d97706',
   },
   recordPreview: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     lineHeight: 20,
     marginBottom: 12,
   },
@@ -468,12 +469,12 @@ const styles = StyleSheet.create({
   },
   recordDate: {
     fontSize: 12,
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   recordArrow: {
     fontSize: 20,
-    color: '#cbd5e1',
+    color: '#D6E6E8',
     fontWeight: 'bold',
   },
   loadingContainer: {
@@ -484,8 +485,8 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginTop: 12,
   },
   emptyContainer: {
@@ -496,8 +497,8 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
 });

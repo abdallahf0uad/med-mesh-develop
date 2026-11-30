@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useState, useEffect } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -360,7 +361,7 @@ export default function ViewProfile() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   scrollView: {
     flex: 1,
@@ -370,8 +371,8 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
     paddingHorizontal: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    shadowColor: '#000000',
+    borderBottomColor: '#D6E6E8',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -386,14 +387,14 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   doctorInfoSection: {
@@ -402,10 +403,10 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   doctorInfoCard: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     borderRadius: 16,
     padding: 20,
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -414,13 +415,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#3b82f6',
+    borderColor: '#0F8B8D',
     alignItems: 'center',
   },
   doctorNameLabel: {
     fontSize: 14,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     marginBottom: 4,
     textAlign: 'center',
     opacity: 0.9,
@@ -429,13 +430,13 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   doctorIdLabel: {
     fontSize: 14,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     marginBottom: 4,
     marginTop: 12,
     textAlign: 'center',
@@ -444,7 +445,7 @@ const styles = StyleSheet.create({
   doctorId: {
     fontSize: 16,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   section: {
@@ -452,7 +453,7 @@ const styles = StyleSheet.create({
     margin: 16,
     padding: 24,
     borderRadius: 16,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -461,17 +462,17 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 5,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     marginBottom: 20,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     paddingBottom: 12,
     borderBottomWidth: 2,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   infoGrid: {
     gap: 16,
@@ -482,22 +483,22 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#475569',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   infoValue: {
     fontSize: 16,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     lineHeight: 22,
   },
   infoInput: {
     fontSize: 16,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#D6E6E8',
     borderRadius: 8,
     padding: 12,
     backgroundColor: '#ffffff',
@@ -511,7 +512,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   editButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 8,
@@ -520,14 +521,14 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   editActions: {
     flexDirection: 'row',
     gap: 12,
   },
   cancelButton: {
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 8,
@@ -536,10 +537,10 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   saveButton: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#16A085',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 8,
@@ -548,6 +549,6 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
 });

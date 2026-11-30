@@ -47,8 +47,8 @@ export default function TestCleanup() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f8fafc' },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, color: '#1e293b' },
-  status: { fontSize: 18, color: '#16a34a', marginBottom: 8 },
-  count: { fontSize: 16, color: '#64748b' },
+  container: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F3F9F9' },
+  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, color: '#12343B' },
+  status: { fontSize: 18, color: '#16A085', marginBottom: 8 },
+  count: { fontSize: 16, color: '#5A7378' },
 });

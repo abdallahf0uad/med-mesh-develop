@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -69,7 +70,7 @@ export default function OnboardReview() {
         {/* Status Messages */}
         {authStatus === 'waiting' && (
           <View style={styles.statusCard}>
-            <ActivityIndicator size="large" color="#3b82f6" />
+            <ActivityIndicator size="large" color="#0F8B8D" />
             <Text style={styles.statusTitle}>Awaiting Second Approval</Text>
             <Text style={styles.statusMessage}>
               Waiting for Doctor Ahmed to approve this authorization request...
@@ -185,7 +186,7 @@ export default function OnboardReview() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
     gap: 12,
   },
   backButton: {
@@ -206,12 +207,12 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     fontSize: 24,
-    color: '#1e293b',
+    color: '#12343B',
   },
   headerTitle: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   content: {
     flex: 1,
@@ -223,21 +224,21 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   doctorCard: {
     backgroundColor: '#ffffff',
     marginHorizontal: 20,
     borderRadius: 16,
     padding: 20,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -253,14 +254,14 @@ const styles = StyleSheet.create({
   doctorName: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   deviceName: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginBottom: 16,
   },
   batteryContainer: {
@@ -271,32 +272,32 @@ const styles = StyleSheet.create({
   batteryBar: {
     flex: 1,
     height: 8,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#D6E6E8',
     borderRadius: 4,
     overflow: 'hidden',
   },
   batteryFill: {
     height: '100%',
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
     borderRadius: 4,
   },
   batteryText: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     minWidth: 40,
     textAlign: 'right',
   },
   detailsSection: {
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#D6E6E8',
     paddingTop: 20,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 16,
   },
   detailRow: {
@@ -307,14 +308,14 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 14,
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     flex: 1,
   },
   detailValue: {
     fontSize: 14,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     fontWeight: '600',
     flex: 1,
     textAlign: 'right',
@@ -327,15 +328,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     padding: 20,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#D6E6E8',
     gap: 12,
   },
   rejectButton: {
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#ef4444',
+    shadowColor: '#D64545',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -348,14 +349,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   authorizeButton: {
-    backgroundColor: '#22c55e',
+    backgroundColor: '#16A085',
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#22c55e',
+    shadowColor: '#16A085',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   statusCard: {
     backgroundColor: '#ffffff',
@@ -376,7 +377,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 32,
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -388,17 +389,17 @@ const styles = StyleSheet.create({
   },
   successCard: {
     borderWidth: 2,
-    borderColor: '#22c55e',
+    borderColor: '#16A085',
   },
   rejectedCard: {
     borderWidth: 2,
-    borderColor: '#ef4444',
+    borderColor: '#D64545',
   },
   successIcon: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#22c55e',
+    backgroundColor: '#16A085',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
@@ -412,7 +413,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
@@ -425,25 +426,25 @@ const styles = StyleSheet.create({
   statusTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginTop: 16,
     marginBottom: 12,
     textAlign: 'center',
   },
   statusMessage: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
     lineHeight: 22,
   },
   backButton2: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -456,14 +457,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   dashboardButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -476,6 +477,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
 });

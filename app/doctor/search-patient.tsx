@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useState, useEffect } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, ActivityIndicator } from 'react-native';
@@ -110,7 +111,7 @@ export default function SearchPatient() {
       <View style={styles.listContainer}>
         {isLoading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#3b82f6" />
+            <ActivityIndicator size="large" color="#0F8B8D" />
             <Text style={styles.loadingText}>Loading patients...</Text>
           </View>
         ) : (
@@ -150,15 +151,15 @@ export default function SearchPatient() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
     paddingVertical: 32,
     paddingHorizontal: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    shadowColor: '#000000',
+    borderBottomColor: '#D6E6E8',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -173,14 +174,14 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   searchSection: {
@@ -192,7 +193,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: 16,
     padding: 20,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -201,25 +202,25 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   searchLabel: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 12,
   },
   searchInput: {
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
     backgroundColor: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
-    color: '#1e293b',
-    shadowColor: '#000000',
+    fontFamily: Fonts.system,
+    color: '#12343B',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -230,8 +231,8 @@ const styles = StyleSheet.create({
   },
   resultCount: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginTop: 12,
     textAlign: 'center',
   },
@@ -246,7 +247,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -255,13 +256,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   patientIndicator: {
     width: 4,
     height: 40,
     borderRadius: 2,
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     marginRight: 16,
   },
   patientContent: {
@@ -270,14 +271,14 @@ const styles = StyleSheet.create({
   patientName: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   patientId: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   patientArrow: {
     width: 24,
@@ -287,7 +288,7 @@ const styles = StyleSheet.create({
   },
   arrowText: {
     fontSize: 16,
-    color: '#64748b',
+    color: '#5A7378',
     fontWeight: 'bold',
   },
   emptyContainer: {
@@ -297,14 +298,14 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   loadingContainer: {
@@ -315,8 +316,8 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginTop: 16,
     textAlign: 'center',
   },

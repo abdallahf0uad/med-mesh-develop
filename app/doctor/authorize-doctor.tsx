@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -97,7 +98,7 @@ export default function AuthorizeDoctor() {
         {/* Scanning Status */}
         {isScanning && (
           <View style={styles.scanningBox}>
-            <ActivityIndicator size="small" color="#3b82f6" />
+            <ActivityIndicator size="small" color="#0F8B8D" />
             <Text style={styles.scanningText}>Searching local devices...</Text>
           </View>
         )}
@@ -108,7 +109,7 @@ export default function AuthorizeDoctor() {
             <Text style={styles.devicesCount}>Found {devices.length} devices</Text>
             <TouchableOpacity onPress={handleRefresh} style={styles.refreshButton}>
               {isRefreshing ? (
-                <ActivityIndicator size="small" color="#3b82f6" />
+                <ActivityIndicator size="small" color="#0F8B8D" />
               ) : (
                 <Text style={styles.refreshIcon}>↻</Text>
               )}
@@ -231,7 +232,7 @@ export default function AuthorizeDoctor() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
     gap: 12,
   },
   backButton: {
@@ -252,12 +253,12 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     fontSize: 24,
-    color: '#1e293b',
+    color: '#12343B',
   },
   headerTitle: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   content: {
     flex: 1,
@@ -269,17 +270,17 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   scanningBox: {
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#E6F5F5',
     marginHorizontal: 20,
     marginBottom: 20,
     padding: 16,
@@ -290,8 +291,8 @@ const styles = StyleSheet.create({
   },
   scanningText: {
     fontSize: 14,
-    color: '#3b82f6',
-    fontFamily: 'Arial, sans-serif',
+    color: '#0F8B8D',
+    fontFamily: Fonts.system,
   },
   devicesHeader: {
     flexDirection: 'row',
@@ -303,8 +304,8 @@ const styles = StyleSheet.create({
   devicesCount: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   refreshButton: {
     flexDirection: 'row',
@@ -313,12 +314,12 @@ const styles = StyleSheet.create({
   },
   refreshIcon: {
     fontSize: 18,
-    color: '#3b82f6',
+    color: '#0F8B8D',
   },
   refreshText: {
     fontSize: 14,
-    color: '#3b82f6',
-    fontFamily: 'Arial, sans-serif',
+    color: '#0F8B8D',
+    fontFamily: Fonts.system,
   },
   deviceList: {
     paddingHorizontal: 20,
@@ -330,7 +331,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     borderLeftWidth: 4,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -340,15 +341,15 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   deviceCardAuthorized: {
-    borderLeftColor: '#22c55e',
+    borderLeftColor: '#16A085',
   },
   deviceCardOnboarding: {
-    borderLeftColor: '#ef4444',
+    borderLeftColor: '#D64545',
   },
   deviceCardSelected: {
     borderWidth: 2,
-    borderColor: '#3b82f6',
-    backgroundColor: '#f0f9ff',
+    borderColor: '#0F8B8D',
+    backgroundColor: '#E6F5F5',
   },
   selectionCheckbox: {
     position: 'absolute',
@@ -358,14 +359,14 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#cbd5e1',
+    borderColor: '#D6E6E8',
     backgroundColor: '#ffffff',
     justifyContent: 'center',
     alignItems: 'center',
   },
   selectionCheckboxSelected: {
-    backgroundColor: '#3b82f6',
-    borderColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
+    borderColor: '#0F8B8D',
   },
   checkboxText: {
     fontSize: 14,
@@ -383,10 +384,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statusIconAuthorized: {
-    backgroundColor: '#22c55e',
+    backgroundColor: '#16A085',
   },
   statusIconOnboarding: {
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
   },
   statusIconText: {
     fontSize: 16,
@@ -400,14 +401,14 @@ const styles = StyleSheet.create({
   deviceName: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   deviceModel: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   deviceMeta: {
@@ -425,13 +426,13 @@ const styles = StyleSheet.create({
   },
   distanceText: {
     fontSize: 12,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   lastSeenText: {
     fontSize: 12,
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   batteryContainer: {
     flexDirection: 'row',
@@ -443,7 +444,7 @@ const styles = StyleSheet.create({
   batteryBar: {
     flex: 1,
     height: 8,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#D6E6E8',
     borderRadius: 4,
     overflow: 'hidden',
   },
@@ -452,15 +453,15 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   batteryFillAuthorized: {
-    backgroundColor: '#22c55e',
+    backgroundColor: '#16A085',
   },
   batteryFillOnboarding: {
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
   },
   batteryText: {
     fontSize: 12,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     minWidth: 35,
   },
   statusBadgeContainer: {
@@ -473,15 +474,15 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   statusBadgeAuthorized: {
-    backgroundColor: '#22c55e',
+    backgroundColor: '#16A085',
   },
   statusBadgeOnboarding: {
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
   },
   statusBadgeText: {
     fontSize: 12,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   statusBadgeTextAuthorized: {
     color: '#ffffff',
@@ -497,17 +498,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     padding: 20,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#D6E6E8',
   },
   onboardButton: {
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#D6E6E8',
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
   },
   onboardButtonEnabled: {
-    backgroundColor: '#3b82f6',
-    shadowColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -519,8 +520,8 @@ const styles = StyleSheet.create({
   onboardButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   onboardButtonTextEnabled: {
     color: '#ffffff',

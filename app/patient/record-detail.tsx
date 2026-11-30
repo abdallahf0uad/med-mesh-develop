@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -220,7 +221,7 @@ Vitamin D deficiency prevention and maintenance of optimal vitamin D levels.`
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
@@ -231,7 +232,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   headerActions: {
     flexDirection: 'row',
@@ -243,8 +244,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#3b82f6',
-    shadowColor: '#000000',
+    borderColor: '#0F8B8D',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -255,27 +256,27 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 14,
-    color: '#3b82f6',
+    color: '#0F8B8D',
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   recordHeader: {
     backgroundColor: '#ffffff',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   recordTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   recordDate: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginBottom: 12,
   },
   statusContainer: {
@@ -297,10 +298,10 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 12,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   syncedText: {
-    color: '#16a34a',
+    color: '#16A085',
   },
   localText: {
     color: '#d97706',
@@ -313,7 +314,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: 12,
     padding: 24,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -322,11 +323,11 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   plaintextDocument: {
     fontSize: 14,
-    color: '#1e293b',
+    color: '#12343B',
     fontFamily: 'Courier, monospace',
     lineHeight: 22,
     letterSpacing: 0.3,

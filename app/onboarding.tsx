@@ -1,3 +1,4 @@
+import { Fonts } from '../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -91,14 +92,14 @@ export default function Onboarding() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#F3F9F9',
   },
   mainScreen: {
     flex: 1,
     margin: 40,
     borderRadius: 20,
     backgroundColor: '#ffffff',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -117,10 +118,10 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#f0f4f8',
+    backgroundColor: '#F3F9F9',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -141,19 +142,19 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: 'bold',
     marginBottom: 8,
-    color: '#333333',
+    color: '#12343B',
     textAlign: 'center',
     letterSpacing: 0.5,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   subtitle: {
     fontSize: 16,
     textAlign: 'center',
-    color: '#666666',
+    color: '#5A7378',
     lineHeight: 22,
     maxWidth: '100%',
     letterSpacing: 0.2,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   buttonContainer: {
     width: '100%',
@@ -162,20 +163,20 @@ const styles = StyleSheet.create({
   instructionText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333333',
+    color: '#12343B',
     textAlign: 'center',
     marginBottom: 16,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   doctorButton: {
-    backgroundColor: '#4A90E2',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 18,
     paddingHorizontal: 32,
     borderRadius: 10,
     alignItems: 'center',
   },
   patientButton: {
-    backgroundColor: '#4A90E2',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 18,
     paddingHorizontal: 32,
     borderRadius: 10,
@@ -185,16 +186,16 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   loginText: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#666666',
+    color: '#5A7378',
     textAlign: 'center',
     marginTop: 24,
     marginBottom: 12,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   loginButton: {
     backgroundColor: '#ffffff',
@@ -204,22 +205,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
     borderWidth: 2,
-    borderColor: '#4A90E2',
+    borderColor: '#0F8B8D',
   },
   loginButtonText: {
-    color: '#4A90E2',
+    color: '#0F8B8D',
     fontSize: 15,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   syncButton: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#F3F9F9',
     paddingVertical: 14,
     paddingHorizontal: 32,
     borderRadius: 10,
     alignItems: 'center',
     marginTop: 8,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
 });

@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -55,14 +56,14 @@ export default function PatientSuccessScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#F3F9F9',
   },
   mainScreen: {
     flex: 1,
     margin: 40,
     borderRadius: 20,
     backgroundColor: '#ffffff',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -82,10 +83,10 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -107,31 +108,31 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     marginBottom: 16,
-    color: '#1e293b',
+    color: '#12343B',
     textAlign: 'center',
     letterSpacing: 0.5,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   successSubtitle: {
     fontSize: 16,
     textAlign: 'center',
-    color: '#64748b',
+    color: '#5A7378',
     lineHeight: 24,
     maxWidth: '100%',
     letterSpacing: 0.2,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   buttonContainer: {
     width: '100%',
     gap: 16,
   },
   continueButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 18,
     paddingHorizontal: 32,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 17,
     fontWeight: '700',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     letterSpacing: 0.5,
   },
   homeButton: {
@@ -154,12 +155,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   homeButtonText: {
-    color: '#64748b',
+    color: '#5A7378',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
 });

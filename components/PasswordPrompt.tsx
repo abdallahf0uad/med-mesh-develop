@@ -1,3 +1,4 @@
+import { Fonts } from '../constants/Fonts';
 import React, { useState } from 'react';
 import { Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
@@ -76,26 +77,26 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     marginBottom: 20,
-    color: '#333',
+    color: '#12343B',
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 16,
-    color: '#666',
+    color: '#5A7378',
     textAlign: 'center',
     marginBottom: 20,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   input: {
     width: '100%',
     padding: 10,
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: '#D6E6E8',
     borderRadius: 8,
     marginBottom: 20,
   },
   button: {
-    backgroundColor: '#007BFF',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 15,
     paddingHorizontal: 30,
     borderRadius: 8,
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   backButton: {
-    backgroundColor: '#a9a9a9',
+    backgroundColor: '#5A7378',
     paddingVertical: 15,
     paddingHorizontal: 30,
     borderRadius: 8,

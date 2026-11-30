@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Modal, FlatList, Alert } from 'react-native';
@@ -183,7 +184,7 @@ export default function AddDoctorProfile() {
             >
               <Text style={[
                 styles.dropdownButtonText,
-                !formData.gender && { color: '#999' }
+                !formData.gender && { color: '#5A7378' }
               ]}>
                 {formData.gender || 'Select Gender'}
               </Text>
@@ -250,7 +251,7 @@ export default function AddDoctorProfile() {
             >
               <Text style={[
                 styles.dropdownButtonText,
-                !formData.specialty && { color: '#999' }
+                !formData.specialty && { color: '#5A7378' }
               ]}>
                 {formData.specialty || 'Select Specialty'}
               </Text>
@@ -404,7 +405,7 @@ export default function AddDoctorProfile() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   scrollView: {
     flex: 1,
@@ -414,8 +415,8 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: '#ffffff',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    shadowColor: '#000000',
+    borderBottomColor: '#D6E6E8',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -427,14 +428,14 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
     textAlign: 'center',
-    color: '#666666',
+    color: '#5A7378',
     lineHeight: 22,
   },
   section: {
@@ -442,7 +443,7 @@ const styles = StyleSheet.create({
     margin: 16,
     padding: 24,
     borderRadius: 16,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -451,17 +452,17 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 5,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     marginBottom: 20,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     paddingBottom: 12,
     borderBottomWidth: 2,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   inputRow: {
     flexDirection: 'row',
@@ -475,19 +476,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     marginBottom: 8,
-    color: '#475569',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
     backgroundColor: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
-    color: '#1e293b',
-    shadowColor: '#000000',
+    fontFamily: Fonts.system,
+    color: '#12343B',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -505,11 +506,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     borderRadius: 12,
     padding: 16,
     backgroundColor: '#ffffff',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -520,12 +521,12 @@ const styles = StyleSheet.create({
   },
   dropdownButtonText: {
     fontSize: 16,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   dropdownArrow: {
     fontSize: 14,
-    color: '#64748b',
+    color: '#5A7378',
   },
   buttonRow: {
     flexDirection: 'row',
@@ -533,12 +534,12 @@ const styles = StyleSheet.create({
     margin: 16,
   },
   cancelButton: {
-    backgroundColor: '#6b7280',
+    backgroundColor: '#5A7378',
     flex: 1,
     paddingVertical: 18,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -551,16 +552,16 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 17,
     fontWeight: '700',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     letterSpacing: 0.5,
   },
   submitButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     flex: 1,
     paddingVertical: 18,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -573,7 +574,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 17,
     fontWeight: '700',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     letterSpacing: 0.5,
   },
   modalOverlay: {
@@ -588,7 +589,7 @@ const styles = StyleSheet.create({
     padding: 20,
     width: '80%',
     maxHeight: '50%',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -601,23 +602,23 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 16,
-    color: '#1e293b',
+    color: '#12343B',
     textAlign: 'center',
   },
   modalItem: {
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   modalItemText: {
     fontSize: 16,
-    color: '#1e293b',
+    color: '#12343B',
     textAlign: 'center',
   },
   modalCancelButton: {
     marginTop: 8,
     padding: 16,
-    backgroundColor: '#6b7280',
+    backgroundColor: '#5A7378',
     borderRadius: 8,
     alignItems: 'center',
   },

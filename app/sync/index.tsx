@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -38,7 +39,7 @@ export default function SyncScreen() {
         {/* Status Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Connection Status</Text>
-          <View style={[styles.statusCard, { backgroundColor: isConnected ? '#10b981' : '#64748b' }]}>
+          <View style={[styles.statusCard, { backgroundColor: isConnected ? '#16A085' : '#5A7378' }]}>
             <Text style={styles.statusText}>
               {isConnected ? 'Connected to Patient' : 'Not Connected'}
             </Text>
@@ -99,7 +100,7 @@ export default function SyncScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
@@ -110,14 +111,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   backButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -134,8 +135,8 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   placeholder: {
     width: 80,
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 20,
     marginBottom: 20,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -158,13 +159,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 16,
   },
   statusCard: {
@@ -176,12 +177,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#ffffff',
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   description: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     lineHeight: 20,
     marginBottom: 20,
   },
@@ -193,19 +194,19 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   connectButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
   },
   syncButton: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#16A085',
   },
   disconnectButton: {
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
   },
   actionButtonText: {
     fontSize: 16,
     color: '#ffffff',
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   connectedActions: {
     gap: 8,
@@ -215,8 +216,8 @@ const styles = StyleSheet.create({
   },
   infoItem: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     lineHeight: 20,
   },
 });

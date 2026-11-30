@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, ScrollView, TextInput, Modal, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -102,7 +103,7 @@ export default function AddRecordScreen() {
               placeholder="Enter record title..."
               value={recordTitle}
               onChangeText={setRecordTitle}
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#5A7378"
             />
             
             <Text style={styles.fieldLabel}>Enter record details...</Text>
@@ -114,7 +115,7 @@ export default function AddRecordScreen() {
               multiline
               numberOfLines={8}
               textAlignVertical="top"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#5A7378"
             />
           </View>
         );
@@ -128,7 +129,7 @@ export default function AddRecordScreen() {
               placeholder="Enter examination title..."
               value={recordTitle}
               onChangeText={setRecordTitle}
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#5A7378"
             />
             
             <Text style={styles.fieldLabel}>Examination findings...</Text>
@@ -140,7 +141,7 @@ export default function AddRecordScreen() {
               multiline
               numberOfLines={8}
               textAlignVertical="top"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#5A7378"
             />
           </View>
         );
@@ -154,7 +155,7 @@ export default function AddRecordScreen() {
               placeholder="Enter lab test title..."
               value={recordTitle}
               onChangeText={setRecordTitle}
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#5A7378"
             />
             
             <Text style={styles.fieldLabel}>Lab results and analysis...</Text>
@@ -166,7 +167,7 @@ export default function AddRecordScreen() {
               multiline
               numberOfLines={8}
               textAlignVertical="top"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#5A7378"
             />
           </View>
         );
@@ -244,10 +245,10 @@ export default function AddRecordScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingTop: 60,
     paddingBottom: 20,
     paddingHorizontal: 20,
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   closeButton: {
     width: 32,
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: '#ffffff',
     fontWeight: 'bold',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   tabsContainer: {
     flexDirection: 'row',
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   tabButton: {
     flex: 1,
@@ -290,10 +291,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     alignItems: 'center',
     borderRadius: 8,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#E6F5F5',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    shadowColor: '#000000',
+    borderColor: '#D6E6E8',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -303,9 +304,9 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   activeTabButton: {
-    backgroundColor: '#3b82f6',
-    borderColor: '#3b82f6',
-    shadowColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
+    borderColor: '#0F8B8D',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -317,8 +318,8 @@ const styles = StyleSheet.create({
   tabText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   activeTabText: {
@@ -334,8 +335,8 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#374151',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   titleInput: {
@@ -344,11 +345,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     marginBottom: 20,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -363,11 +364,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     minHeight: 200,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -382,16 +383,16 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     backgroundColor: '#ffffff',
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#D6E6E8',
     gap: 12,
   },
   cancelButton: {
     flex: 1,
-    backgroundColor: '#6b7280',
+    backgroundColor: '#5A7378',
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -404,15 +405,15 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   saveButton: {
     flex: 1,
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -425,10 +426,10 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   disabledButton: {
-    backgroundColor: '#94a3b8',
+    backgroundColor: '#5A7378',
     opacity: 0.7,
   },
 });
