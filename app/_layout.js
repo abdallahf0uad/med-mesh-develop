@@ -16,81 +16,39 @@ if (Platform.OS !== 'web') {
   NearbyConnectionProvider = require('../context/NearbyConnectionContext').NearbyConnectionProvider;
 }
 
+// Screens that show the shared MedMesh header. Every other route renders
+// without a header, because each screen draws its own title.
+const HEADER_SCREENS = [
+  'patient/index',
+  'patient/add-patient',
+  'patient/create-password',
+  'doctor/search-patient',
+  'doctor/patient-details',
+  'doctor/authorize-doctor',
+  'doctor/add-profile',
+  'doctor/dashboard',
+  'doctor/verification',
+  'doctor/view-profile',
+  'sync/index',
+];
+
 export default function Layout() {
-  const StackScreens = () => (
+  // NOTE: these `<Stack.Screen>` elements must be direct children of `<Stack>`
+  // (a fragment is fine). Wrapping them in a component hides them from React
+  // Navigation, so none of the options below would be applied and the raw route
+  // name (e.g. "patient/add-patient") would show up in the header instead.
+  const stackScreens = (
     <>
-      <Stack.Screen
-        name="index"
-        options={{
-          headerShown: false,
-        }}
-      />
-      <Stack.Screen
-        name="patient/index"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="patient/add-patient"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="patient/create-password"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="doctor/search-patient"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="doctor/patient-details"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="doctor/authorize-doctor"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="doctor/add-profile"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="doctor/dashboard"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="doctor/verification"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="doctor/view-profile"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
-      <Stack.Screen
-        name="sync/index"
-        options={{
-          header: () => <GlobalHeader />,
-        }}
-      />
+      {HEADER_SCREENS.map((name) => (
+        <Stack.Screen
+          key={name}
+          name={name}
+          options={{
+            headerShown: true,
+            header: () => <GlobalHeader />,
+          }}
+        />
+      ))}
     </>
   );
 
@@ -99,14 +57,10 @@ export default function Layout() {
       <UserProvider>
         <SafeAreaView style={styles.container}>
           {Platform.OS === 'web' || !NearbyConnectionProvider ? (
-            <Stack>
-              <StackScreens />
-            </Stack>
+            <Stack screenOptions={{ headerShown: false }}>{stackScreens}</Stack>
           ) : (
             <NearbyConnectionProvider>
-              <Stack>
-                <StackScreens />
-              </Stack>
+              <Stack screenOptions={{ headerShown: false }}>{stackScreens}</Stack>
             </NearbyConnectionProvider>
           )}
         </SafeAreaView>

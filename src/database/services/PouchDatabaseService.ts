@@ -26,6 +26,30 @@ const POUCH_ADAPTERS = {
   INDEXED_DB: 'indexeddb',
 } as const;
 
+/**
+ * Unwraps the `default` export chain of a dynamically imported module.
+ *
+ * Bundlers disagree about how many `default` layers an ES module has after
+ * interop, so `import('x')` can yield the plugin itself, `{ default: plugin }`
+ * or even `{ default: { default: plugin } }`. Passing the wrapper to
+ * `PouchDB.plugin()` silently registers nothing, which then surfaces later as
+ * "Invalid Adapter: asyncstorage".
+ */
+function unwrapModuleDefault(module: unknown): any {
+  let value: any = module;
+
+  for (let depth = 0; depth < 3; depth += 1) {
+    if (value && typeof value === 'object' && 'default' in value) {
+      value = value.default;
+    } else {
+      break;
+    }
+  }
+
+  return value;
+}
+
+
 function getLocalStorageSafe(): StorageLike | null {
   try {
     if (typeof globalThis === 'undefined') {
@@ -46,8 +70,8 @@ function getLocalStorageSafe(): StorageLike | null {
 async function initializePouchDB(): Promise<PouchInitResult> {
   try {
     // Load PouchDB modules at runtime to avoid "self is not defined" errors
-    const PouchDB = (await import('pouchdb-browser')).default;
-    const FindPlugin = (await import('pouchdb-find')).default;
+    const PouchDB = unwrapModuleDefault(await import('pouchdb-browser'));
+    const FindPlugin = unwrapModuleDefault(await import('pouchdb-find'));
 
     // Enable find plugin first
     PouchDB.plugin(FindPlugin);
@@ -59,8 +83,41 @@ async function initializePouchDB(): Promise<PouchInitResult> {
         await import('@react-native-async-storage/async-storage');
 
         const AsyncStorageAdapterModule = await import('pouchdb-adapter-asyncstorage');
-        const AsyncStorageAdapter = (AsyncStorageAdapterModule as any).default ?? AsyncStorageAdapterModule;
-        PouchDB.plugin(AsyncStorageAdapter);
+        const AsyncStorageAdapter = unwrapModuleDefault(AsyncStorageAdapterModule);
+
+        // `pouchdb-adapter-asyncstorage` decides whether it may register itself
+        // by calling `valid()`, which still checks the long-removed
+        // `require('react-native').AsyncStorage` export. On modern React Native
+        // that returns false, `PouchDB.adapter()` silently skips the
+        // registration, and the first query fails with
+        // "Invalid Adapter: asyncstorage". Force the legacy check to pass while
+        // the plugin registers, then restore the original implementation.
+        const originalAdapterRegistration = PouchDB.adapter;
+        PouchDB.adapter = function registerAdapterWithForcedValidity(
+          id: string,
+          adapterObject: any,
+          addToPreferredAdapters?: boolean
+        ) {
+          if (adapterObject && typeof adapterObject.valid === 'function') {
+            adapterObject.valid = () => true;
+          }
+          return originalAdapterRegistration.call(
+            PouchDB,
+            id,
+            adapterObject,
+            addToPreferredAdapters
+          );
+        };
+
+        try {
+          PouchDB.plugin(AsyncStorageAdapter);
+        } finally {
+          PouchDB.adapter = originalAdapterRegistration;
+        }
+
+        if (!PouchDB.adapters?.[POUCH_ADAPTERS.ASYNC_STORAGE]) {
+          throw new Error('The asyncstorage adapter did not register itself.');
+        }
 
         console.log('PouchDB initialized with explicit AsyncStorage adapter for React Native');
         return {
@@ -500,3 +557,9 @@ export class DatabaseService {
     return this;
   }
 }
+
+// The class has always been named `DatabaseService` internally, but callers
+// (tests, documentation) refer to it as `PouchDatabaseService`. Export both
+// names so imports resolve instead of failing with "no exported member".
+export { DatabaseService as PouchDatabaseService };
+export default DatabaseService;
