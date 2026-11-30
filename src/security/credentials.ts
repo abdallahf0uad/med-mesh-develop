@@ -9,6 +9,7 @@
  * picks up the device from opening medical records, which is exactly what the
  * app was missing before.
  */
+import 'react-native-get-random-values';
 import CryptoJS from 'crypto-js';
 import { SecureStore } from './secureStore';
 

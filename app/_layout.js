@@ -1,3 +1,4 @@
+import 'react-native-get-random-values';
 import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 import { DatabaseProvider, UserProvider, AuthProvider } from '../src/context';
