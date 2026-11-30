@@ -254,32 +254,9 @@ export class DatabaseService {
   }
 
   private async initializeDefaultUser(): Promise<void> {
-    if (!this.db) return;
-
-    try {
-      const deviceUser = await this.getDeviceUser();
-      if (!deviceUser) {
-        // Create default device user
-        const deviceId = this.generateDeviceId();
-        const userDoc: any = {
-          _id: generateDocumentId('user'),
-          type: 'user',
-          firstName: 'Device',
-          lastName: 'User',
-          role: 'doctor', // Default to doctor for self-recording
-          deviceId,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          createdBy: deviceId,
-        };
-
-        await this.db.put(userDoc);
-        console.log('Created default device user:', deviceId);
-      }
-    } catch (error) {
-      console.error('Failed to initialize default user:', error);
-    }
+    // The app now requires an explicit sign-up (see AuthContext / AuthGate),
+    // so we never seed a default account that could be used without a password.
+    return;
   }
 
   private generateDeviceId(): string {
