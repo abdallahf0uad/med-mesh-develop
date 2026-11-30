@@ -5,6 +5,7 @@ import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } fr
 import PasswordPrompt from '../components/PasswordPrompt';
 import { AuthRole, useAuth } from '../src/context/AuthContext';
 import { useDatabase } from '../src/context/DatabaseContext';
+import { scaleSize, useResponsive } from '../src/utils/responsive';
 
 const roleLabel = (role: AuthRole) => (role === 'doctor' ? 'doctor' : 'patient');
 const homeFor = (role: AuthRole) => (role === 'doctor' ? '/doctor/dashboard' : '/patient');
@@ -16,6 +17,8 @@ export default function Onboarding() {
 
   const [promptVisible, setPromptVisible] = useState(false);
   const [promptMode, setPromptMode] = useState<'login' | 'sync'>('login');
+
+  const { scale } = useResponsive();
 
   // Coming back here always abandons a half-finished sign-up, so the route
   // guard stops allowing the profile-creation screens.
@@ -127,10 +130,10 @@ export default function Onboarding() {
         minLength={needsPasswordSetup ? 8 : 1}
         submitLabel={promptMode === 'sync' ? 'Continue' : 'Sign In'}
       />
-      <View style={styles.mainScreen}>
+      <View style={[styles.mainScreen, { margin: scaleSize(24, scale), padding: scaleSize(24, scale) }]}>
         {/* Logo Section */}
         <View style={styles.logoContainer}>
-          <View style={styles.logoBubble}>
+          <View style={[styles.logoBubble, { width: scaleSize(80, scale), height: scaleSize(80, scale), borderRadius: scaleSize(40, scale) }]}>
             <Image
               source={require('../assets/images/logo.png')}
               style={styles.logo}

@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import PasswordPrompt from '../components/PasswordPrompt';
 import { AuthRole, useAuth } from '../src/context/AuthContext';
 import { useDatabase } from '../src/context/DatabaseContext';
+import { scaleSize, useResponsive } from '../src/utils/responsive';
 
 const roleLabel = (role: AuthRole) => (role === 'doctor' ? 'doctor' : 'patient');
 const homeFor = (role: AuthRole) => (role === 'doctor' ? '/doctor/dashboard' : '/patient');
@@ -16,6 +17,8 @@ export default function MainAccessScreen() {
 
   const [promptVisible, setPromptVisible] = useState(false);
   const [requestedRole, setRequestedRole] = useState<AuthRole>('doctor');
+
+  const { scale } = useResponsive();
 
   const openAccess = (targetRole: AuthRole) => {
     if (!isInitialized) {
@@ -82,10 +85,10 @@ export default function MainAccessScreen() {
         minLength={needsPasswordSetup ? 8 : 1}
         submitLabel="Continue"
       />
-      <View style={styles.mainScreen}>
+      <View style={[styles.mainScreen, { width: '85%', maxWidth: scaleSize(400, scale), padding: scaleSize(24, scale) }]}>
         {/* Logo/Icon Section */}
         <View style={styles.logoContainer}>
-          <View style={styles.logoIcon}>
+          <View style={[styles.logoIcon, { width: scaleSize(80, scale), height: scaleSize(80, scale), borderRadius: scaleSize(40, scale) }]}>
             <Image
               source={require('../assets/images/logo.png')}
               style={styles.logoImage}

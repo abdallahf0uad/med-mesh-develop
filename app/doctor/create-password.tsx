@@ -4,12 +4,14 @@ import React, { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView } from 'react-native';
 import { useAuth } from '../../src/context/AuthContext';
 import { useDatabase } from '../../src/context/DatabaseContext';
+import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import { validateNewPassword } from '../../src/utils/validation';
 
 export default function CreateDoctorPasswordScreen() {
   const router = useRouter();
   const { signUp } = useAuth();
   const { deviceOwner, repositories, refreshCurrentUser } = useDatabase();
+  const { scale } = useResponsive();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -63,7 +65,7 @@ export default function CreateDoctorPasswordScreen() {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView style={styles.scrollView}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <Text style={styles.title}>Create Password</Text>
           <Text style={styles.subtitle}>
             Create a secure password for your doctor account

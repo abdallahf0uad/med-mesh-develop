@@ -3,10 +3,12 @@ import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useDatabase } from '../../src/hooks/useDatabase';
+import { scaleSize, useResponsive } from '../../src/utils/responsive';
 
 export default function DoctorDashboard() {
   const router = useRouter();
   const { currentUser } = useDatabase();
+  const { scale } = useResponsive();
 
   const handleBack = () => {
     router.push('/main-access');
@@ -49,7 +51,7 @@ export default function DoctorDashboard() {
     <View style={styles.container}>
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <View style={styles.headerContent}>
           </View>
         </View>

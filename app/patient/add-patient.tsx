@@ -6,6 +6,7 @@ import { useDatabase } from '../../src/hooks/useDatabase';
 import { PouchPatientRepository, PouchUserRepository } from '../../src/database/repositories';
 import { PatientDocument, UserDocument } from '../../src/database/types/pouchdb';
 import { User } from '../../src/database/types';
+import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import { useAuth } from '../../src/context/AuthContext';
 import {
   firstError,
@@ -22,6 +23,7 @@ export default function PatientScreen() {
   const router = useRouter();
   const { repositories, currentUser, isInitializing, isInitialized, initializeDatabase, refreshCurrentUser, error: databaseError } = useDatabase();
   const { setupRole, isAuthenticated } = useAuth();
+  const { scale } = useResponsive();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
 
   const genderOptions = ['Male', 'Female'];
@@ -207,7 +209,7 @@ export default function PatientScreen() {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView style={styles.scrollView}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <Text style={styles.title}>Add Patient</Text>
         </View>
 

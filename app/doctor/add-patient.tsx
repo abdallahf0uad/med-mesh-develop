@@ -16,7 +16,7 @@ import {
   Platform,
 } from 'react-native';
 import { useDatabase } from '../../src/hooks/useDatabase';
-import { PouchPatientRepository, PouchUserRepository } from '../../src/database/repositories';
+import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import {
   firstError,
   parseDateInput,
@@ -31,6 +31,7 @@ import {
 export default function AddPatient(): React.JSX.Element {
   const router = useRouter();
   const { repositories, currentUser, isInitializing, isInitialized, initializeDatabase, error: databaseError } = useDatabase();
+  const { scale } = useResponsive();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
 
   const genderOptions = ['Male', 'Female'];
@@ -192,7 +193,7 @@ export default function AddPatient(): React.JSX.Element {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView style={styles.scrollView}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <Text style={styles.title}>Add New Patient</Text>
           <Text style={styles.description}>
             Enter the patient&apos;s information below.

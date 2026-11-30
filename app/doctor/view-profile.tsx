@@ -4,10 +4,12 @@ import React, { useState, useEffect } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { PouchUserRepository } from '../../src/database/repositories';
 import { UserDocument } from '../../src/database/types/pouchdb';
+import { useResponsive } from '../../src/utils/responsive';
 
 export default function ViewProfile() {
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
+  const { scale } = useResponsive();
 
   const handleBack = () => {
     router.back();

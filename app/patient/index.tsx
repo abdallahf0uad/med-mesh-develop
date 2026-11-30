@@ -4,9 +4,11 @@ import { StyleSheet, Text, TouchableOpacity, View, ScrollView, ActivityIndicator
 import { useRouter } from 'expo-router';
 import { PouchPatientRepository, PouchUserRepository } from '../../src/database/repositories';
 import { PatientDocument, UserDocument } from '../../src/database/types/pouchdb';
+import { scaleSize, useResponsive } from '../../src/utils/responsive';
 
 export default function PatientDashboard() {
   const router = useRouter();
+  const { scale } = useResponsive();
   const [patientData, setPatientData] = useState<PatientDocument | null>(null);
   const [userData, setUserData] = useState<UserDocument | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,7 +82,7 @@ export default function PatientDashboard() {
     <View style={styles.container}>
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <View style={styles.headerContent}>
           </View>
         </View>

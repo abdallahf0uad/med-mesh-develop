@@ -2,9 +2,11 @@ import { Fonts } from '../../constants/Fonts';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, ScrollView, TextInput, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useResponsive } from '../../src/utils/responsive';
 
 export default function ProfileSettingsScreen() {
   const router = useRouter();
+  const { scale } = useResponsive();
   const [profileData, setProfileData] = useState({
     firstName: 'John',
     lastName: 'Doe',

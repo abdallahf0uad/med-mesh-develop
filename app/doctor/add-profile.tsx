@@ -6,6 +6,7 @@ import { DatabaseService } from '../../src/database/services/DatabaseService';
 import { PouchUserRepository } from '../../src/database/repositories';
 import { useAuth } from '../../src/context/AuthContext';
 import { useDatabase } from '../../src/context/DatabaseContext';
+import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import {
   firstError,
   parseDateInput,
@@ -21,6 +22,7 @@ export default function AddDoctorProfile() {
   const router = useRouter();
   const { setupRole, isAuthenticated } = useAuth();
   const { refreshCurrentUser } = useDatabase();
+  const { scale } = useResponsive();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
   const [specialtyModalVisible, setSpecialtyModalVisible] = useState(false);
   const dbReady = useRef(false);
@@ -190,7 +192,7 @@ export default function AddDoctorProfile() {
     >
       <ScrollView style={styles.scrollView}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <Text style={styles.title}>Create Doctor Profile</Text>
           <Text style={styles.subtitle}>
             Set up your professional profile to get started
