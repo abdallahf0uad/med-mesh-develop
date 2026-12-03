@@ -268,7 +268,7 @@ export default function PatientScreen() {
               style={styles.input}
               value={formData.dateOfBirth}
               onChangeText={(value) => handleInputChange('dateOfBirth', value)}
-              placeholder="MM/DD/YYYY"
+              placeholder="DD/MM/YYYY"
               editable={!loading}
             />
           </View>

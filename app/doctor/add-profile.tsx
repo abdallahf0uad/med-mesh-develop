@@ -239,7 +239,7 @@ export default function AddDoctorProfile() {
               style={styles.input}
               value={formData.dateOfBirth}
               onChangeText={(value) => handleInputChange('dateOfBirth', value)}
-              placeholder="MM/DD/YYYY"
+              placeholder="DD/MM/YYYY"
             />
           </View>
 

@@ -122,8 +122,8 @@ export default function AddPatient(): React.JSX.Element {
       setSuccess(false);
       console.log('Loading state set to true, error and success cleared');
 
-      // Parse `YYYY-MM-DD` or `MM/DD/YYYY` explicitly: Hermes does not accept
-      // every human-readable date format that V8 does.
+      // Parse `YYYY-MM-DD`, `DD/MM/YYYY` or `MM/DD/YYYY` explicitly: Hermes
+      // does not accept every human-readable date format that V8 does.
       let dob = undefined;
       if (formData.dateOfBirth.trim()) {
         dob = parseDateInput(formData.dateOfBirth) ?? undefined;
@@ -255,7 +255,7 @@ export default function AddPatient(): React.JSX.Element {
               style={styles.input}
               value={formData.dateOfBirth}
               onChangeText={(value) => handleInputChange('dateOfBirth', value)}
-              placeholder="MM/DD/YYYY"
+              placeholder="DD/MM/YYYY"
               editable={!loading}
             />
           </View>

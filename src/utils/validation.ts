@@ -87,25 +87,38 @@ export function validateEmail(value: string): string | null {
   return null;
 }
 
-const DATE_PATTERNS = [
-  /^(\d{4})-(\d{2})-(\d{2})$/, // 1990-05-31
-  /^(\d{2})\/(\d{2})\/(\d{4})$/, // 31/05/1990
-];
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/; // 1990-05-31
+const SLASH_DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/; // 31/05/1990 or 05/31/1990
 
-/** Parses `YYYY-MM-DD` or `DD/MM/YYYY` into a local date. */
+/**
+ * Parses `YYYY-MM-DD`, `DD/MM/YYYY` or `MM/DD/YYYY` into a local date.
+ *
+ * Slash dates are ambiguous, so we resolve them by the values: if the first
+ * number cannot be a month it must be the day (`15/01/1990`), if the second
+ * cannot be a month the first must be (`01/15/1990`), and when both could be a
+ * month we prefer `DD/MM/YYYY` (the format used by the forms' placeholders).
+ */
 export function parseDateInput(value: string): Date | null {
   const text = sanitizeText(value);
 
-  const iso = DATE_PATTERNS[0].exec(text);
+  const iso = ISO_DATE_PATTERN.exec(text);
   if (iso) {
     const [, year, month, day] = iso;
     return buildDate(Number(year), Number(month), Number(day));
   }
 
-  const dmy = DATE_PATTERNS[1].exec(text);
-  if (dmy) {
-    const [, day, month, year] = dmy;
-    return buildDate(Number(year), Number(month), Number(day));
+  const slashed = SLASH_DATE_PATTERN.exec(text);
+  if (slashed) {
+    const [, first, second, year] = slashed;
+    const a = Number(first);
+    const b = Number(second);
+
+    // `01/15/1990` -> month 01, day 15 (US order), otherwise DD/MM.
+    const looksLikeMonthFirst = a <= 12 && b > 12;
+    const day = looksLikeMonthFirst ? b : a;
+    const month = looksLikeMonthFirst ? a : b;
+
+    return buildDate(Number(year), month, day);
   }
 
   return null;
@@ -133,7 +146,7 @@ export function validateDateOfBirth(value: string): string | null {
   if (!sanitizeText(value)) return 'Date of birth is required.';
 
   const date = parseDateInput(value);
-  if (!date) return 'Enter a valid date as YYYY-MM-DD or DD/MM/YYYY.';
+  if (!date) return 'Enter a valid date as YYYY-MM-DD, DD/MM/YYYY or MM/DD/YYYY.';
 
   const today = new Date();
   if (date.getTime() > today.getTime()) {
