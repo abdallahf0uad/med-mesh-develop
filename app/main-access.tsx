@@ -9,6 +9,8 @@ import { scaleSize, useResponsive } from '../src/utils/responsive';
 
 const roleLabel = (role: AuthRole) => (role === 'doctor' ? 'doctor' : 'patient');
 const homeFor = (role: AuthRole) => (role === 'doctor' ? '/doctor/dashboard' : '/patient');
+const createPasswordFor = (role: AuthRole) =>
+  role === 'doctor' ? '/doctor/create-password' : '/patient/create-password';
 
 export default function MainAccessScreen() {
   const router = useRouter();
@@ -41,6 +43,12 @@ export default function MainAccessScreen() {
       router.push(homeFor(targetRole));
       return;
     }
+    // No password yet: send the owner through create-password rather than
+    // letting the first typed string become the device password.
+    if (!hasCredential(deviceOwner.id)) {
+      router.push(createPasswordFor(deviceOwner.role));
+      return;
+    }
 
     setRequestedRole(targetRole);
     setPromptVisible(true);
@@ -68,8 +76,6 @@ export default function MainAccessScreen() {
     setPromptVisible(false);
   };
 
-  const needsPasswordSetup = deviceOwner ? !hasCredential(deviceOwner.id) : false;
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
       <PasswordPrompt
@@ -77,12 +83,7 @@ export default function MainAccessScreen() {
         onClose={handlePasswordCancel}
         onSubmit={handlePasswordSubmit}
         title={`${roleLabel(requestedRole)} Access`}
-        subtitle={
-          needsPasswordSetup
-            ? 'First sign-in: this password will be saved for this device'
-            : `Enter your ${roleLabel(requestedRole)} password to continue`
-        }
-        minLength={needsPasswordSetup ? 8 : 1}
+        subtitle={`Enter your ${roleLabel(requestedRole)} password to continue`}
         submitLabel="Continue"
       />
       <View style={[styles.mainScreen, { width: '85%', maxWidth: scaleSize(400, scale), padding: scaleSize(24, scale) }]}>

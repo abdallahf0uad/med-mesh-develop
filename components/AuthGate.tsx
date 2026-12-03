@@ -18,7 +18,6 @@ import { useDatabase } from '../src/context/DatabaseContext';
 const PUBLIC_ROUTES = new Set([
   '', // root index redirects to onboarding on its own
   'onboarding',
-  'password',
   'main-access',
 ]);
 
@@ -35,7 +34,7 @@ const SIGNUP_ROUTES = new Set([
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const segments = useSegments();
   const router = useRouter();
-  const { isAuthenticated, role, setupRole } = useAuth();
+  const { isAuthenticated, role, setupRole, hasCredential } = useAuth();
   const { isInitialized, isDeviceSetup, deviceOwner } = useDatabase();
 
   const path = segments.join('/');
@@ -53,11 +52,19 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       const routeRole = path.startsWith('doctor/') ? 'doctor' : 'patient';
       const startedHere = setupRole === routeRole && deviceOwner?.role === routeRole;
 
+      // A device that already has a profile but no password is allowed into
+      // the matching create-password screen so it can set one. This is the
+      // only way to reach those routes without a session or a sign-up flow.
+      const passwordSetupOnly =
+        (path === 'doctor/create-password' || path === 'patient/create-password') &&
+        deviceOwner?.role === routeRole &&
+        !hasCredential(deviceOwner.id);
+
       // Signing up is allowed on an empty device, from an authenticated
       // session (profile edit / password change), or when onboarding started
       // this exact flow. Everything else is a deep-link attempt to overwrite
       // an existing account.
-      if (isDeviceSetup && !isAuthenticated && !startedHere) {
+      if (isDeviceSetup && !isAuthenticated && !startedHere && !passwordSetupOnly) {
         goTo('/onboarding');
       }
       return;
@@ -87,6 +94,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     isAuthenticated,
     role,
     setupRole,
+    hasCredential,
     path,
     router,
   ]);

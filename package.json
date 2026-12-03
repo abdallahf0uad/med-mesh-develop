@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
     "test": "node tests/test-runner.js",
-    "test:unit": "node tests/test-runner.js unit",
+    "test:unit": "node tests/test-runner.js unit && node tests/unit/recordCrypto.test.js && node tests/unit/validation.test.js",
+    "test:crypto": "node tests/unit/recordCrypto.test.js",
+    "test:validation": "node tests/unit/validation.test.js",
     "test:integration": "node tests/test-runner.js integration",
     "test:performance": "node tests/test-runner.js performance",
     "test:stress": "node tests/test-runner.js stress",
@@ -62,7 +64,8 @@
     "react-native-screens": "~4.11.1",
     "react-native-web": "~0.20.0",
     "react-native-webview": "13.13.5",
-    "react-native-get-random-values": "~1.11.0"
+    "react-native-get-random-values": "~1.11.0",
+    "expo-secure-store": "~14.2.4"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

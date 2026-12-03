@@ -46,6 +46,9 @@ export default function CreateDoctorPasswordScreen() {
         return;
       }
 
+      // `signUp` persists the salted PBKDF2 hash through
+      // src/auth/AuthService.ts before it opens the session, so navigation
+      // below only happens after the credential is actually stored.
       const result = await signUp({ id: owner.id, role: 'doctor' }, password);
       if (!result.ok) {
         setError(result.error);
@@ -137,7 +140,11 @@ export default function CreateDoctorPasswordScreen() {
 
       {/* Button Row — outside ScrollView so taps always register */}
       <View style={styles.buttonRow}>
-        <TouchableOpacity style={styles.cancelButton} onPress={() => router.push('/doctor/add-profile')} disabled={saving}>
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/onboarding'))}
+          disabled={saving}
+        >
           <Text style={styles.cancelButtonText}>Back</Text>
         </TouchableOpacity>
         <TouchableOpacity

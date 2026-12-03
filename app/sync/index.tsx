@@ -86,10 +86,10 @@ export default function SyncScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>How it Works</Text>
           <View style={styles.infoList}>
-            <Text style={styles.infoItem}>• Establish secure connection with patient</Text>
-            <Text style={styles.infoItem}>• Share your medical records safely</Text>
-            <Text style={styles.infoItem}>• Receive updates and new records</Text>
-            <Text style={styles.infoItem}>• All data is encrypted and secure</Text>
+            <Text style={styles.infoItem}>• Connect to a nearby device</Text>
+            <Text style={styles.infoItem}>• Connection status is shown above</Text>
+            <Text style={styles.infoItem}>• Medical record transfer is not enabled in this build</Text>
+            <Text style={styles.infoItem}>• Your password is required before this screen opens</Text>
           </View>
         </View>
       </ScrollView>

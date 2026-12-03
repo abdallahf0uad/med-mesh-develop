@@ -9,6 +9,8 @@ import { scaleSize, useResponsive } from '../src/utils/responsive';
 
 const roleLabel = (role: AuthRole) => (role === 'doctor' ? 'doctor' : 'patient');
 const homeFor = (role: AuthRole) => (role === 'doctor' ? '/doctor/dashboard' : '/patient');
+const createPasswordFor = (role: AuthRole) =>
+  role === 'doctor' ? '/doctor/create-password' : '/patient/create-password';
 
 export default function Onboarding() {
   const router = useRouter();
@@ -64,6 +66,12 @@ export default function Onboarding() {
       router.push(homeFor(targetRole));
       return;
     }
+    // No password yet: make the owner create one instead of letting the first
+    // typed string become the password implicitly.
+    if (!hasCredential(deviceOwner.id)) {
+      router.push(createPasswordFor(deviceOwner.role));
+      return;
+    }
 
     setPromptMode('login');
     setPromptVisible(true);
@@ -76,6 +84,10 @@ export default function Onboarding() {
     }
     if (!deviceOwner) {
       Alert.alert('No Profile Found', 'This device has no profile yet. Please sign up first.');
+      return;
+    }
+    if (!hasCredential(deviceOwner.id)) {
+      router.push(createPasswordFor(deviceOwner.role));
       return;
     }
     if (isAuthenticated) {
@@ -111,13 +123,10 @@ export default function Onboarding() {
     return null;
   };
 
-  const needsPasswordSetup = deviceOwner ? !hasCredential(deviceOwner.id) : false;
   const promptSubtitle =
     promptMode === 'sync'
       ? 'Enter your password to sync with another device'
-      : needsPasswordSetup
-        ? 'First sign-in: this password will be saved for this device'
-        : 'Enter your password to continue';
+      : 'Enter your password to continue';
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
@@ -127,7 +136,6 @@ export default function Onboarding() {
         onSubmit={handlePasswordSubmit}
         title={promptMode === 'sync' ? 'Confirm Password' : 'Sign In'}
         subtitle={promptSubtitle}
-        minLength={needsPasswordSetup ? 8 : 1}
         submitLabel={promptMode === 'sync' ? 'Continue' : 'Sign In'}
       />
       <View style={[styles.mainScreen, { margin: scaleSize(24, scale), padding: scaleSize(24, scale) }]}>

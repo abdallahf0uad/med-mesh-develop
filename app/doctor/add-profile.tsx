@@ -2,6 +2,7 @@ import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Modal, FlatList, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import DatePickerModal from '../../components/DatePickerModal';
 import { DatabaseService } from '../../src/database/services/DatabaseService';
 import { PouchUserRepository } from '../../src/database/repositories';
 import { useAuth } from '../../src/context/AuthContext';
@@ -9,6 +10,7 @@ import { useDatabase } from '../../src/context/DatabaseContext';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import {
   firstError,
+  normalizeName,
   parseDateInput,
   sanitizeText,
   validateDateOfBirth,
@@ -25,6 +27,7 @@ export default function AddDoctorProfile() {
   const { scale } = useResponsive();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
   const [specialtyModalVisible, setSpecialtyModalVisible] = useState(false);
+  const [dobPickerVisible, setDobPickerVisible] = useState(false);
   const dbReady = useRef(false);
 
   useEffect(() => {
@@ -72,19 +75,46 @@ export default function AddDoctorProfile() {
     bio: '',
   });
 
+  const [nameErrors, setNameErrors] = useState<{
+    firstName: string | null;
+    middleName: string | null;
+    lastName: string | null;
+  }>({ firstName: null, middleName: null, lastName: null });
+
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
+
+    // Clear the inline error for a name as soon as the user edits it.
+    if (field === 'firstName') {
+      setNameErrors(prev => ({ ...prev, firstName: null }));
+    } else if (field === 'middleName') {
+      setNameErrors(prev => ({ ...prev, middleName: null }));
+    } else if (field === 'lastName') {
+      setNameErrors(prev => ({ ...prev, lastName: null }));
+    }
   };
 
   const handleSubmit = async () => {
+    // --- Names: one shared rule, shown inline under each field ------------
+    const firstNameError = validateName(formData.firstName, 'First name');
+    const middleNameError = validateName(formData.middleName, 'Middle name', false);
+    const lastNameError = validateName(formData.lastName, 'Last name');
+
+    if (firstNameError || middleNameError || lastNameError) {
+      setNameErrors({
+        firstName: firstNameError,
+        middleName: middleNameError,
+        lastName: lastNameError,
+      });
+      return;
+    }
+    setNameErrors({ firstName: null, middleName: null, lastName: null });
+
     // --- Field validation (format, length, dates) -------------------------
     const validationMessage = firstError(
-      validateName(formData.firstName, 'First name'),
-      validateName(formData.middleName, 'Middle name', false),
-      validateName(formData.lastName, 'Last name'),
       validateDateOfBirth(formData.dateOfBirth),
       validatePhone(formData.phoneNumber),
       validateEmail(formData.email),
@@ -155,9 +185,9 @@ export default function AddDoctorProfile() {
 
       // Create or update the doctor user with the sanitised profile.
       await userRepo.createOrUpdateUser({
-        firstName: sanitizeText(formData.firstName),
-        middleName: sanitizeText(formData.middleName) || undefined,
-        lastName: sanitizeText(formData.lastName),
+        firstName: normalizeName(formData.firstName),
+        middleName: normalizeName(formData.middleName) || undefined,
+        lastName: normalizeName(formData.lastName),
         role: 'doctor',
         deviceId,
         dateOfBirth: dateOfBirthValue,
@@ -206,41 +236,57 @@ export default function AddDoctorProfile() {
           <View style={styles.inputContainer}>
             <Text style={styles.label}>First Name *</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameErrors.firstName ? styles.inputInvalid : null]}
               value={formData.firstName}
               onChangeText={(value) => handleInputChange('firstName', value)}
               placeholder="Enter first name"
             />
+            {nameErrors.firstName ? (
+              <Text style={styles.inputErrorText}>{nameErrors.firstName}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Middle Name (Optional)</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameErrors.middleName ? styles.inputInvalid : null]}
               value={formData.middleName}
               onChangeText={(value) => handleInputChange('middleName', value)}
               placeholder="Enter middle name"
             />
+            {nameErrors.middleName ? (
+              <Text style={styles.inputErrorText}>{nameErrors.middleName}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Last Name *</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameErrors.lastName ? styles.inputInvalid : null]}
               value={formData.lastName}
               onChangeText={(value) => handleInputChange('lastName', value)}
               placeholder="Enter last name"
             />
+            {nameErrors.lastName ? (
+              <Text style={styles.inputErrorText}>{nameErrors.lastName}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Date of Birth *</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.dateOfBirth}
-              onChangeText={(value) => handleInputChange('dateOfBirth', value)}
-              placeholder="DD/MM/YYYY"
-            />
+            <TouchableOpacity
+              style={styles.dateInput}
+              onPress={() => setDobPickerVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Select date of birth"
+            >
+              <Text
+                style={[styles.dateInputText, !formData.dateOfBirth && styles.dateInputPlaceholder]}
+              >
+                {formData.dateOfBirth || 'DD/MM/YYYY'}
+              </Text>
+              <Text style={styles.dateInputIcon}>📅</Text>
+            </TouchableOpacity>
           </View>
 
           <View style={styles.inputContainer}>
@@ -431,6 +477,16 @@ export default function AddDoctorProfile() {
         </View>
       </Modal>
 
+      {/* Date of Birth Calendar */}
+      <DatePickerModal
+        visible={dobPickerVisible}
+        value={formData.dateOfBirth}
+        title="Date of Birth"
+        maximumDate={new Date()}
+        onClose={() => setDobPickerVisible(false)}
+        onSelect={(date) => handleInputChange('dateOfBirth', date)}
+      />
+
       {/* Specialty Selection Modal */}
       <Modal
         visible={specialtyModalVisible}
@@ -567,6 +623,44 @@ const styles = StyleSheet.create({
   textArea: {
     height: 100,
     textAlignVertical: 'top',
+  },
+  inputInvalid: {
+    borderColor: '#D64545',
+  },
+  inputErrorText: {
+    marginTop: 6,
+    color: '#D64545',
+    fontSize: 13,
+    fontFamily: Fonts.system,
+  },
+  dateInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#D6E6E8',
+    borderRadius: 12,
+    padding: 16,
+    backgroundColor: '#ffffff',
+    shadowColor: '#12343B',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  dateInputText: {
+    fontSize: 16,
+    color: '#12343B',
+    fontFamily: Fonts.system,
+  },
+  dateInputPlaceholder: {
+    color: '#5A7378',
+  },
+  dateInputIcon: {
+    fontSize: 16,
   },
   dropdownButton: {
     flexDirection: 'row',

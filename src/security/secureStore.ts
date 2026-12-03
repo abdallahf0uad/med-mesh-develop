@@ -1,44 +1,23 @@
 /**
- * Minimal key/value store for authentication material.
+ * Secure key/value storage for credentials and encryption keys.
  *
- * - Native: a dedicated MMKV instance (`medmesh-auth`), kept separate from the
- *   document store so clearing records never wipes credentials.
- * - Web: `localStorage`.
+ * - Native (Android/iOS): `expo-secure-store`, which is backed by the Android
+ *   Keystore (EncryptedSharedPreferences) and the iOS Keychain.
+ * - Web: `localStorage`. A browser has no OS keychain we can reach from a
+ *   normal web page, so this is a documented limitation: values are readable by
+ *   any script running on the same origin (XSS) and by anyone with access to the
+ *   browser profile. We still never store a plaintext password there - only a
+ *   PBKDF2 salt + hash (see `src/auth/AuthService.ts`), which is not usable to
+ *   sign in without the original password.
  *
- * Credentials are only ever written as PBKDF2 hashes (see `credentials.ts`),
- * never as plaintext.
+ * Nothing in this module is allowed to write to PouchDB, AsyncStorage, MMKV or
+ * the JS console.
  */
 
 import { Platform } from 'react-native';
+import * as ExpoSecureStore from 'expo-secure-store';
 
-interface KeyValueStore {
-  getString(key: string): string | undefined;
-  set(key: string, value: string): void;
-  delete(key: string): void;
-}
-
-let nativeStore: KeyValueStore | null | undefined;
-
-function getNativeStore(): KeyValueStore | null {
-  if (Platform.OS === 'web') {
-    return null;
-  }
-
-  if (nativeStore !== undefined) {
-    return nativeStore;
-  }
-
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mmkvModule = require('react-native-mmkv');
-    const MMKV = mmkvModule?.MMKV;
-    nativeStore = MMKV ? new MMKV({ id: 'medmesh-auth' }) : null;
-  } catch {
-    nativeStore = null;
-  }
-
-  return nativeStore ?? null;
-}
+const isWeb = Platform.OS === 'web';
 
 function getWebStore(): Storage | null {
   try {
@@ -49,37 +28,59 @@ function getWebStore(): Storage | null {
   }
 }
 
+/** True when material can actually be persisted on this platform. */
 function isAvailable(): boolean {
-  return getNativeStore() !== null || getWebStore() !== null;
+  if (isWeb) return getWebStore() !== null;
+  return true;
 }
 
+/**
+ * Reads a value. Returns `null` when the key does not exist or when the secure
+ * store cannot be read (a broken keystore must not crash the whole UI).
+ */
 function getItem(key: string): string | null {
-  const native = getNativeStore();
-  if (native) {
-    return native.getString(key) ?? null;
+  if (isWeb) {
+    try {
+      return getWebStore()?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
   }
 
-  return getWebStore()?.getItem(key) ?? null;
+  try {
+    return ExpoSecureStore.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
 }
 
+/** Writes a value. Throws when it cannot be persisted: failing silently would
+ * leave the user believing a password/key was stored when it was not. */
 function setItem(key: string, value: string): void {
-  const native = getNativeStore();
-  if (native) {
-    native.set(key, value);
+  if (isWeb) {
+    const store = getWebStore();
+    if (!store) {
+      throw new Error('Secure storage is not available in this browser.');
+    }
+    store.setItem(key, value);
     return;
   }
 
-  getWebStore()?.setItem(key, value);
+  ExpoSecureStore.setItem(key, value);
 }
 
-function removeItem(key: string): void {
-  const native = getNativeStore();
-  if (native) {
-    native.delete(key);
+/** Removes a value. */
+async function removeItem(key: string): Promise<void> {
+  if (isWeb) {
+    try {
+      getWebStore()?.removeItem(key);
+    } catch {
+      // Nothing to do: the value is already unreachable.
+    }
     return;
   }
 
-  getWebStore()?.removeItem(key);
+  await ExpoSecureStore.deleteItemAsync(key);
 }
 
 export const SecureStore = {

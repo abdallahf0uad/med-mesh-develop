@@ -27,8 +27,46 @@ function tooLong(value: string, max: number): boolean {
   return value.length > max;
 }
 
+/**
+ * Normalises a person's name before validation or storage: trims the ends,
+ * collapses repeated spaces/newlines and strips control characters.
+ */
+export function normalizeName(value: string): string {
+  return sanitizeText(value);
+}
+
+/**
+ * Names accept letters from every script, combining marks, spaces, periods,
+ * hyphens and straight/curly apostrophes.
+ *
+ * Unicode property escapes are not available in every JS engine (older Hermes
+ * builds can reject them), so the pattern is feature-detected and falls back
+ * to explicit ranges that cover Latin with accents and Arabic.
+ */
+const LATIN_RANGES =
+  'A-Za-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u1E00-\\u1EFF\\u0300-\\u036F';
+const ARABIC_RANGES =
+  '\\u0620-\\u063F\\u0641-\\u064A\\u064B-\\u065F\\u066E-\\u06D3\\u06D5' +
+  '\\u06E5-\\u06E6\\u06EE-\\u06EF\\u06FA-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF';
+const FALLBACK_NAME_PATTERN = new RegExp(
+  `^[${LATIN_RANGES}${ARABIC_RANGES}][${LATIN_RANGES}${ARABIC_RANGES}\\s.'’-]*$`
+);
+
+const NAME_PATTERN: RegExp = (() => {
+  try {
+    const unicodePattern = new RegExp("^[\\p{L}\\p{M}][\\p{L}\\p{M}\\s.'’-]*$", 'u');
+    // Guard against engines that parse `\p` as a literal instead of throwing.
+    if (unicodePattern.test('Ahmed عبد الله') && !unicodePattern.test('John123')) {
+      return unicodePattern;
+    }
+  } catch {
+    // Unicode property escapes are unsupported; use the explicit ranges below.
+  }
+  return FALLBACK_NAME_PATTERN;
+})();
+
 export function validateName(value: string, label: string, required = true): string | null {
-  const name = sanitizeText(value);
+  const name = normalizeName(value);
 
   if (!name) {
     return required ? `${label} is required.` : null;
@@ -36,8 +74,8 @@ export function validateName(value: string, label: string, required = true): str
   if (tooLong(name, FIELD_LIMITS.name)) {
     return `${label} must be ${FIELD_LIMITS.name} characters or fewer.`;
   }
-  if (!/^[\p{L}\p{M}][\p{L}\p{M}\s'.-]*$/u.test(name)) {
-    return `${label} can only contain letters, spaces, hyphens and apostrophes.`;
+  if (!NAME_PATTERN.test(name)) {
+    return `${label} can only contain letters, spaces, periods, hyphens and apostrophes.`;
   }
 
   return null;

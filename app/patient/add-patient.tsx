@@ -2,6 +2,7 @@ import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Modal, FlatList, Alert, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import DatePickerModal from '../../components/DatePickerModal';
 import { useDatabase } from '../../src/hooks/useDatabase';
 import { PouchPatientRepository, PouchUserRepository } from '../../src/database/repositories';
 import { PatientDocument, UserDocument } from '../../src/database/types/pouchdb';
@@ -10,6 +11,7 @@ import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import { useAuth } from '../../src/context/AuthContext';
 import {
   firstError,
+  normalizeName,
   parseDateInput,
   sanitizeText,
   validateDateOfBirth,
@@ -25,6 +27,7 @@ export default function PatientScreen() {
   const { setupRole, isAuthenticated } = useAuth();
   const { scale } = useResponsive();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
+  const [dobPickerVisible, setDobPickerVisible] = useState(false);
 
   const genderOptions = ['Male', 'Female'];
 
@@ -43,12 +46,26 @@ export default function PatientScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);
+  const [nameErrors, setNameErrors] = useState<{
+    firstName: string | null;
+    middleName: string | null;
+    lastName: string | null;
+  }>({ firstName: null, middleName: null, lastName: null });
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
+
+    // Clear the inline error for a name as soon as the user edits it.
+    if (field === 'firstName') {
+      setNameErrors(prev => ({ ...prev, firstName: null }));
+    } else if (field === 'middleName') {
+      setNameErrors(prev => ({ ...prev, middleName: null }));
+    } else if (field === 'lastName') {
+      setNameErrors(prev => ({ ...prev, lastName: null }));
+    }
   };
 
   
@@ -106,11 +123,23 @@ export default function PatientScreen() {
       }
     }
 
+    // --- Names: one shared rule, shown inline under each field ------------
+    const firstNameError = validateName(formData.firstName, 'First name');
+    const middleNameError = validateName(formData.middleName, 'Middle name', false);
+    const lastNameError = validateName(formData.lastName, 'Last name');
+
+    if (firstNameError || middleNameError || lastNameError) {
+      setNameErrors({
+        firstName: firstNameError,
+        middleName: middleNameError,
+        lastName: lastNameError,
+      });
+      return;
+    }
+    setNameErrors({ firstName: null, middleName: null, lastName: null });
+
     // --- Field validation (format, length, dates) -------------------------
     const validationMessage = firstError(
-      validateName(formData.firstName, 'First name'),
-      validateName(formData.middleName, 'Middle name', false),
-      validateName(formData.lastName, 'Last name'),
       validateDateOfBirth(formData.dateOfBirth),
       validatePhone(formData.phoneNumber),
       validateEmail(formData.email),
@@ -136,9 +165,9 @@ export default function PatientScreen() {
       console.log('Loading state set to true, error and success cleared');
 
       const dob = parseDateInput(formData.dateOfBirth) ?? undefined;
-      const firstName = sanitizeText(formData.firstName);
-      const middleName = sanitizeText(formData.middleName) || undefined;
-      const lastName = sanitizeText(formData.lastName);
+      const firstName = normalizeName(formData.firstName);
+      const middleName = normalizeName(formData.middleName) || undefined;
+      const lastName = normalizeName(formData.lastName);
       const phoneNumber = sanitizeText(formData.phoneNumber);
       const email = sanitizeText(formData.email) || undefined;
       const address = sanitizeText(formData.address) || undefined;
@@ -232,45 +261,61 @@ export default function PatientScreen() {
           <View style={styles.inputContainer}>
             <Text style={styles.label}>First Name *</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameErrors.firstName ? styles.inputInvalid : null]}
               value={formData.firstName}
               onChangeText={(value) => handleInputChange('firstName', value)}
               placeholder="Enter first name"
               editable={!loading}
             />
+            {nameErrors.firstName ? (
+              <Text style={styles.inputErrorText}>{nameErrors.firstName}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Middle Name (Optional)</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameErrors.middleName ? styles.inputInvalid : null]}
               value={formData.middleName}
               onChangeText={(value) => handleInputChange('middleName', value)}
               placeholder="Enter middle name"
               editable={!loading}
             />
+            {nameErrors.middleName ? (
+              <Text style={styles.inputErrorText}>{nameErrors.middleName}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Last Name *</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameErrors.lastName ? styles.inputInvalid : null]}
               value={formData.lastName}
               onChangeText={(value) => handleInputChange('lastName', value)}
               placeholder="Enter last name"
               editable={!loading}
             />
+            {nameErrors.lastName ? (
+              <Text style={styles.inputErrorText}>{nameErrors.lastName}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Date of Birth *</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.dateOfBirth}
-              onChangeText={(value) => handleInputChange('dateOfBirth', value)}
-              placeholder="DD/MM/YYYY"
-              editable={!loading}
-            />
+            <TouchableOpacity
+              style={styles.dateInput}
+              onPress={() => setDobPickerVisible(true)}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel="Select date of birth"
+            >
+              <Text
+                style={[styles.dateInputText, !formData.dateOfBirth && styles.dateInputPlaceholder]}
+              >
+                {formData.dateOfBirth || 'DD/MM/YYYY'}
+              </Text>
+              <Text style={styles.dateInputIcon}>📅</Text>
+            </TouchableOpacity>
           </View>
 
           <View style={styles.inputContainer}>
@@ -375,6 +420,16 @@ export default function PatientScreen() {
           )}
         </TouchableOpacity>
       </View>
+
+      {/* Date of Birth Calendar */}
+      <DatePickerModal
+        visible={dobPickerVisible}
+        value={formData.dateOfBirth}
+        title="Date of Birth"
+        maximumDate={new Date()}
+        onClose={() => setDobPickerVisible(false)}
+        onSelect={(date) => handleInputChange('dateOfBirth', date)}
+      />
 
       {/* Gender Selection Modal */}
       <Modal
@@ -563,6 +618,44 @@ const styles = StyleSheet.create({
   textArea: {
     height: 100,
     textAlignVertical: 'top',
+  },
+  inputInvalid: {
+    borderColor: '#D64545',
+  },
+  inputErrorText: {
+    marginTop: 6,
+    color: '#D64545',
+    fontSize: 13,
+    fontFamily: Fonts.system,
+  },
+  dateInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#D6E6E8',
+    borderRadius: 12,
+    padding: 16,
+    backgroundColor: '#ffffff',
+    shadowColor: '#12343B',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  dateInputText: {
+    fontSize: 16,
+    color: '#12343B',
+    fontFamily: Fonts.system,
+  },
+  dateInputPlaceholder: {
+    color: '#5A7378',
+  },
+  dateInputIcon: {
+    fontSize: 16,
   },
   submitButton: {
     backgroundColor: '#0F8B8D',

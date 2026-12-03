@@ -35,10 +35,10 @@ export default function GlobalHeader() {
     setPromptVisible(true);
   };
 
-  const handlePasswordSubmit = (password: string): string | null => {
+  const handlePasswordSubmit = async (password: string): Promise<string | null> => {
     // Syncing moves medical data between devices, so it needs the account
     // password rather than a simple confirmation tap.
-    const error = confirmPassword(password);
+    const error = await confirmPassword(password);
     if (error) {
       return error;
     }

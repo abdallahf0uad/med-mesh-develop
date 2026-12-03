@@ -1,10 +1,11 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import {
-  clearPassword,
+  clearCredentials,
+  getLockoutRemainingMs,
   hasPassword,
-  savePassword,
+  setPassword,
   verifyPassword,
-} from '../security/credentials';
+} from '../auth/AuthService';
 import { validateNewPassword } from '../utils/validation';
 
 export type AuthRole = 'doctor' | 'patient';
@@ -25,15 +26,15 @@ interface AuthContextProps {
   role: AuthRole | null;
   /** Whether this profile already has a password stored on the device. */
   hasCredential: (userId: string) => boolean;
-  /** Verifies a password; creates one on first run if none exists yet. */
+  /** Verifies an existing password and opens a session. */
   signIn: (subject: AuthSubject, password: string) => Promise<AuthResult>;
   /** Creates or replaces the password for a profile and opens a session. */
   signUp: (subject: AuthSubject, password: string) => Promise<AuthResult>;
   /** Re-checks the password of the signed-in profile (used before syncing). */
-  confirmPassword: (password: string) => string | null;
+  confirmPassword: (password: string) => Promise<string | null>;
   signOut: () => void;
   /** Forgets the password of a profile (used when the profile is deleted). */
-  resetCredential: (userId: string) => void;
+  resetCredential: (userId: string) => Promise<void>;
   /** Role of the profile currently being created, if any. */
   setupRole: AuthRole | null;
   /** Marks the start of a sign-up flow so the route guard can allow it. */
@@ -50,6 +51,15 @@ export const useAuth = () => {
   }
   return context;
 };
+
+/** User-facing message for a rejected password, including an active lockout. */
+function rejectionMessage(userId: string): string {
+  const lockedForMs = getLockoutRemainingMs(userId);
+  if (lockedForMs > 0) {
+    return `Too many failed attempts. Try again in ${Math.ceil(lockedForMs / 1000)}s.`;
+  }
+  return 'Incorrect password.';
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [userId, setUserId] = useState<string | null>(null);
@@ -73,30 +83,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { ok: false, error: 'No profile exists on this device yet.' };
       }
 
-      // Yield once so the caller can paint its "verifying" state before the
-      // (synchronous) key derivation runs.
-      await new Promise((resolve) => setTimeout(resolve, 0));
-
-      // First run after installing this version: no credential is stored, so
-      // the password the user types becomes the device password.
+      // A profile without a password must be taken through create-password
+      // instead: never let the first typed string silently become the password.
       if (!hasPassword(subject.id)) {
-        const error = validateNewPassword(password);
-        if (error) {
-          return { ok: false, error };
-        }
-
-        savePassword(subject.id, password);
-        openSession(subject);
-        return { ok: true, createdPassword: true };
+        return {
+          ok: false,
+          error: 'No password is set for this profile. Please create one first.',
+        };
       }
 
       if (!password) {
         return { ok: false, error: 'Password is required.' };
       }
 
-      const result = verifyPassword(subject.id, password);
-      if (!result.ok) {
-        return { ok: false, error: result.error };
+      // Yield once so the caller can paint its "verifying" state before the
+      // (synchronous) key derivation runs.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const ok = await verifyPassword(password, subject.id);
+      if (!ok) {
+        return { ok: false, error: rejectionMessage(subject.id) };
       }
 
       openSession(subject);
@@ -120,12 +126,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      const error = validateNewPassword(password);
-      if (error) {
-        return { ok: false, error };
+      const passwordError = validateNewPassword(password);
+      if (passwordError) {
+        return { ok: false, error: passwordError };
       }
 
-      savePassword(subject.id, password);
+      try {
+        // The only place a password is persisted (see src/auth/AuthService.ts).
+        await setPassword(password, subject.id);
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Could not save the password.',
+        };
+      }
+
       openSession(subject);
       return { ok: true, createdPassword: true };
     },
@@ -133,7 +148,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const confirmPassword = useCallback(
-    (password: string): string | null => {
+    async (password: string): Promise<string | null> => {
       if (!userId) {
         return 'You need to sign in first.';
       }
@@ -141,15 +156,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return 'No password is set for this profile.';
       }
 
-      const result = verifyPassword(userId, password);
-      return result.ok ? null : result.error;
+      const ok = await verifyPassword(password, userId);
+      return ok ? null : rejectionMessage(userId);
     },
     [userId]
   );
 
   const resetCredential = useCallback(
-    (targetUserId: string) => {
-      clearPassword(targetUserId);
+    async (targetUserId: string) => {
+      await clearCredentials(targetUserId);
       if (userId === targetUserId) {
         closeSession();
       }

@@ -16,9 +16,11 @@ import {
   Platform,
 } from 'react-native';
 import { useDatabase } from '../../src/hooks/useDatabase';
+import DatePickerModal from '../../components/DatePickerModal';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import {
   firstError,
+  normalizeName,
   parseDateInput,
   sanitizeText,
   validateDateOfBirth,
@@ -33,6 +35,7 @@ export default function AddPatient(): React.JSX.Element {
   const { repositories, currentUser, isInitializing, isInitialized, initializeDatabase, error: databaseError } = useDatabase();
   const { scale } = useResponsive();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
+  const [dobPickerVisible, setDobPickerVisible] = useState(false);
 
   const genderOptions = ['Male', 'Female'];
 
@@ -51,12 +54,26 @@ export default function AddPatient(): React.JSX.Element {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);
+  const [nameErrors, setNameErrors] = useState<{
+    firstName: string | null;
+    middleName: string | null;
+    lastName: string | null;
+  }>({ firstName: null, middleName: null, lastName: null });
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
+
+    // Clear the inline error for a name as soon as the user edits it.
+    if (field === 'firstName') {
+      setNameErrors(prev => ({ ...prev, firstName: null }));
+    } else if (field === 'middleName') {
+      setNameErrors(prev => ({ ...prev, middleName: null }));
+    } else if (field === 'lastName') {
+      setNameErrors(prev => ({ ...prev, lastName: null }));
+    }
   };
 
   const handleSavePatient = async () => {
@@ -89,11 +106,23 @@ export default function AddPatient(): React.JSX.Element {
       return;
     }
 
+    // --- Names: one shared rule, shown inline under each field ------------
+    const firstNameError = validateName(formData.firstName, 'First name');
+    const middleNameError = validateName(formData.middleName, 'Middle name', false);
+    const lastNameError = validateName(formData.lastName, 'Last name', false);
+
+    if (firstNameError || middleNameError || lastNameError) {
+      setNameErrors({
+        firstName: firstNameError,
+        middleName: middleNameError,
+        lastName: lastNameError,
+      });
+      return;
+    }
+    setNameErrors({ firstName: null, middleName: null, lastName: null });
+
     // --- Field validation (format, length, dates) -------------------------
     const validationMessage = firstError(
-      validateName(formData.firstName, 'First name'),
-      validateName(formData.middleName, 'Middle name', false),
-      validateName(formData.lastName, 'Last name', false),
       formData.dateOfBirth.trim() ? validateDateOfBirth(formData.dateOfBirth) : null,
       formData.phoneNumber.trim() ? validatePhone(formData.phoneNumber) : null,
       validateEmail(formData.email),
@@ -129,9 +158,9 @@ export default function AddPatient(): React.JSX.Element {
         dob = parseDateInput(formData.dateOfBirth) ?? undefined;
       }
 
-      const firstName = sanitizeText(formData.firstName);
-      const middleName = sanitizeText(formData.middleName) || undefined;
-      const lastName = sanitizeText(formData.lastName);
+      const firstName = normalizeName(formData.firstName);
+      const middleName = normalizeName(formData.middleName) || undefined;
+      const lastName = normalizeName(formData.lastName);
       const phoneNumber = sanitizeText(formData.phoneNumber);
       const email = sanitizeText(formData.email) || undefined;
       const address = sanitizeText(formData.address) || undefined;
@@ -219,45 +248,61 @@ export default function AddPatient(): React.JSX.Element {
           <View style={styles.inputContainer}>
             <Text style={styles.label}>First Name *</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameErrors.firstName ? styles.inputInvalid : null]}
               value={formData.firstName}
               onChangeText={(value) => handleInputChange('firstName', value)}
               placeholder="Enter first name"
               editable={!loading}
             />
+            {nameErrors.firstName ? (
+              <Text style={styles.inputErrorText}>{nameErrors.firstName}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Middle Name</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameErrors.middleName ? styles.inputInvalid : null]}
               value={formData.middleName}
               onChangeText={(value) => handleInputChange('middleName', value)}
               placeholder="Enter middle name"
               editable={!loading}
             />
+            {nameErrors.middleName ? (
+              <Text style={styles.inputErrorText}>{nameErrors.middleName}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Last Name</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameErrors.lastName ? styles.inputInvalid : null]}
               value={formData.lastName}
               onChangeText={(value) => handleInputChange('lastName', value)}
               placeholder="Enter last name"
               editable={!loading}
             />
+            {nameErrors.lastName ? (
+              <Text style={styles.inputErrorText}>{nameErrors.lastName}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Date of Birth</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.dateOfBirth}
-              onChangeText={(value) => handleInputChange('dateOfBirth', value)}
-              placeholder="DD/MM/YYYY"
-              editable={!loading}
-            />
+            <TouchableOpacity
+              style={styles.dateInput}
+              onPress={() => setDobPickerVisible(true)}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel="Select date of birth"
+            >
+              <Text
+                style={[styles.dateInputText, !formData.dateOfBirth && styles.dateInputPlaceholder]}
+              >
+                {formData.dateOfBirth || 'DD/MM/YYYY'}
+              </Text>
+              <Text style={styles.dateInputIcon}>📅</Text>
+            </TouchableOpacity>
           </View>
 
           <View style={styles.inputContainer}>
@@ -361,6 +406,16 @@ export default function AddPatient(): React.JSX.Element {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* Date of Birth Calendar */}
+      <DatePickerModal
+        visible={dobPickerVisible}
+        value={formData.dateOfBirth}
+        title="Date of Birth"
+        maximumDate={new Date()}
+        onClose={() => setDobPickerVisible(false)}
+        onSelect={(date) => handleInputChange('dateOfBirth', date)}
+      />
 
       {/* Gender Selection Modal */}
       <Modal
@@ -525,6 +580,44 @@ const styles = StyleSheet.create({
   textArea: {
     height: 100,
     textAlignVertical: 'top',
+  },
+  inputInvalid: {
+    borderColor: '#D64545',
+  },
+  inputErrorText: {
+    marginTop: 6,
+    color: '#D64545',
+    fontSize: 13,
+    fontFamily: Fonts.system,
+  },
+  dateInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#D6E6E8',
+    borderRadius: 12,
+    padding: 16,
+    backgroundColor: '#ffffff',
+    shadowColor: '#12343B',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  dateInputText: {
+    fontSize: 16,
+    color: '#12343B',
+    fontFamily: Fonts.system,
+  },
+  dateInputPlaceholder: {
+    color: '#5A7378',
+  },
+  dateInputIcon: {
+    fontSize: 16,
   },
   buttonRow: {
     flexDirection: 'row',
