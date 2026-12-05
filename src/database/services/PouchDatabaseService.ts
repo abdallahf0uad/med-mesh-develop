@@ -2,10 +2,8 @@
 import {
   DATABASE_INDEXES,
   BaseDocument,
-  generateContentHash,
-  generateDocumentId
 } from '../types/pouchdb';
-import { ImmutableRecordService } from './ImmutableRecordService';
+import { generateContentHash, generateDocumentId } from '../../utils/contentHash';
 
 // Platform detection utility
 function isReactNative(): boolean {
@@ -154,12 +152,10 @@ async function initializePouchDB(): Promise<PouchInitResult> {
 export class DatabaseService {
   private static instance: DatabaseService;
   private db: any | null = null;
-  private immutableService: ImmutableRecordService;
   private initialized = false;
   private readonly DB_NAME: string;
 
   constructor(dbName?: string) {
-    this.immutableService = ImmutableRecordService.getInstance();
     this.DB_NAME = dbName || this.getDatabaseName();
   }
 
@@ -290,12 +286,12 @@ export class DatabaseService {
     }
 
     const now = new Date();
-    const content = JSON.stringify(document);
-    const contentHash = await generateContentHash(content);
-    
+    const contentHash = await generateContentHash(document);
+    const documentId = generateDocumentId(document.type, contentHash);
+
     const docToSave = {
       ...document,
-      _id: generateDocumentId(document.type, contentHash),
+      _id: documentId,
       contentHash,
       createdAt: now,
       updatedAt: now,
@@ -400,8 +396,8 @@ export class DatabaseService {
       throw new Error('Database not initialized');
     }
 
-    const contentHash = await this.immutableService.generateContentHash(baseDocument);
-    const documentId = this.immutableService.generateDocumentId(baseDocument.type, contentHash);
+    const contentHash = await generateContentHash(baseDocument);
+    const documentId = generateDocumentId(baseDocument.type, contentHash);
     
     // Check if record with same content already exists
     const existingDoc = await this.getDocument<T>(documentId);
@@ -529,14 +525,9 @@ export class DatabaseService {
   getDatabase(): PouchDB.Database | null {
     return this.db;
   }
-
-  getPouchService(): DatabaseService {
-    return this;
-  }
 }
 
-// The class has always been named `DatabaseService` internally, but callers
-// (tests, documentation) refer to it as `PouchDatabaseService`. Export both
-// names so imports resolve instead of failing with "no exported member".
+// The single storage implementation lives in this module and is exported under
+// the historical `PouchDatabaseService` alias so existing imports keep working.
 export { DatabaseService as PouchDatabaseService };
 export default DatabaseService;

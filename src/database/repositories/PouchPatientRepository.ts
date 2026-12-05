@@ -12,7 +12,7 @@ export class PouchPatientRepository {
   
   async getPatientRecordCount(patientId: string): Promise<number> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       
       const records = await storage.findDocuments(
         { 
@@ -30,7 +30,7 @@ export class PouchPatientRepository {
 
   async addPatientIdentifier(patientId: string, identifier: { type: string; value: string }): Promise<PatientDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const patient = await storage.getDocument<PatientDocument>(patientId);
       
       if (!patient) {
@@ -64,7 +64,7 @@ export class PouchPatientRepository {
 
   async removePatientIdentifier(patientId: string, identifierType: string, identifierValue: string): Promise<PatientDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const patient = await storage.getDocument<PatientDocument>(patientId);
       
       if (!patient) {
@@ -127,7 +127,7 @@ export class PouchPatientRepository {
 
   private async createPatientPouch(patientData: Omit<PatientDocument, '_id' | '_rev' | 'type' | 'createdAt' | 'updatedAt' | 'contentHash' | 'recordCount'>): Promise<PatientDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       return await storage.createDocument({
         type: 'patient',
@@ -152,7 +152,7 @@ export class PouchPatientRepository {
 
   private async getPatientPouch(id: string): Promise<PatientDocument | null> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       return await storage.getDocument<PatientDocument>(id);
     } catch (error) {
       console.error('Failed to get patient:', error);
@@ -170,7 +170,7 @@ export class PouchPatientRepository {
 
   private async getAllPatientsPouch(): Promise<PatientDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const patients = await storage.findDocuments<PatientDocument>(
         { type: 'patient' }
       );
@@ -193,7 +193,7 @@ export class PouchPatientRepository {
 
   private async updatePatientPouch(id: string, updates: Partial<PatientDocument>): Promise<PatientDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       // Create new version instead of updating existing one
       const existingPatient = await storage.getDocument<PatientDocument>(id);
@@ -217,7 +217,7 @@ export class PouchPatientRepository {
 
   async deletePatient(id: string): Promise<boolean> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       // Check if patient has any medical records
       const records = await storage.findDocuments(
@@ -250,7 +250,7 @@ export class PouchPatientRepository {
 
   private async searchPatientsPouch(query: string): Promise<PatientDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       // Search by name or patient identifiers
       const searchRegex = new RegExp(query, 'i');
@@ -277,7 +277,7 @@ export class PouchPatientRepository {
 
   async getPatientCount(): Promise<number> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       // Get all patient documents - this will be subject to PouchDB's default limit
       // but we're using it specifically for counting purposes

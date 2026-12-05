@@ -12,7 +12,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async createRecord(recordData: Omit<MedicalRecordDocument, '_id' | '_rev' | 'type' | 'createdAt' | 'updatedAt' | 'contentHash'>): Promise<MedicalRecordDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       console.log('[DEBUG] Creating medical record with data:', JSON.stringify(recordData, null, 2));
       console.log('[DEBUG] Patient ID from recordData:', recordData.patientId);
@@ -39,7 +39,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async getRecord(id: string): Promise<MedicalRecordDocument | null> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       return await storage.getDocument<MedicalRecordDocument>(id);
     } catch (error) {
       console.error('Failed to get medical record:', error);
@@ -49,7 +49,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async getRecordsByPatient(patientId: string): Promise<MedicalRecordDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       console.log('[DEBUG] getRecordsByPatient called with patientId:', patientId);
 
@@ -72,7 +72,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async updateRecord(id: string, updates: Partial<Pick<MedicalRecordDocument, 'title' | 'content' | 'syncStatus'>>): Promise<MedicalRecordDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const existingRecord = await storage.getDocument<MedicalRecordDocument>(id);
 
       if (!existingRecord) {
@@ -109,7 +109,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async deleteRecord(id: string): Promise<boolean> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const record = await storage.getDocument<MedicalRecordDocument>(id);
       
       if (!record) {
@@ -120,7 +120,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
         throw new Error('Cannot delete a synced medical record');
       }
 
-      LocalTrashService.getInstance().addMedicalRecord(record);
+      await LocalTrashService.getInstance().addMedicalRecord(record);
       const deleted = await storage.deleteDocument(id);
       if (deleted) {
         await this.updatePatientRecordCount(record.patientId);
@@ -137,9 +137,9 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async restoreRecord(id: string): Promise<MedicalRecordDocument | null> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const trash = LocalTrashService.getInstance();
-      const record = trash.restoreMedicalRecord(id);
+      const record = await trash.restoreMedicalRecord(id);
 
       if (!record) {
         return null;
@@ -169,7 +169,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async getUnsyncedRecords(): Promise<MedicalRecordDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       
       return await storage.findDocuments<MedicalRecordDocument>(
         { 
@@ -185,7 +185,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async checkContentHashExists(hash: string): Promise<boolean> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const existingRecord = await storage.getDocument<MedicalRecordDocument>(`medical_record_${hash}`);
       return existingRecord !== null;
     } catch (error) {
@@ -195,7 +195,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async getRecordsByAuthor(authorId: string): Promise<MedicalRecordDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       
       return await storage.findDocuments<MedicalRecordDocument>(
         { 
@@ -212,7 +212,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async getRecordsByType(recordType: string): Promise<MedicalRecordDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       
       return await storage.findDocuments<MedicalRecordDocument>(
         { 
@@ -229,7 +229,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   async searchRecords(query: string): Promise<MedicalRecordDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       
       // Search by title, description, patient name, or author name
       const searchRegex = new RegExp(query, 'i');
@@ -251,7 +251,7 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
 
   private async updatePatientRecordCount(patientId: string): Promise<void> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const patientRepository = new PouchPatientRepository();
       
       const recordCount = await this.getRecordsByPatient(patientId);

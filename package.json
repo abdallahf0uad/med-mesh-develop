@@ -14,14 +14,14 @@
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
     "test": "node tests/test-runner.js",
-    "test:unit": "node tests/test-runner.js unit && node tests/unit/recordCrypto.test.js && node tests/unit/validation.test.js",
+    "test:unit": "node tests/test-runner.js unit && node tests/unit/recordCrypto.test.js && node tests/unit/validation.test.js && node tests/unit/contentHash.test.js",
     "test:crypto": "node tests/unit/recordCrypto.test.js",
-    "test:validation": "node tests/unit/validation.test.js",
+    "test:validation": "node tests/test-runner.js validation",
+    "test:contentHash": "node tests/unit/contentHash.test.js",
     "test:integration": "node tests/test-runner.js integration",
     "test:performance": "node tests/test-runner.js performance",
     "test:stress": "node tests/test-runner.js stress",
     "test:sync": "node tests/test-runner.js sync",
-    "test:validation": "node tests/test-runner.js validation",
     "test:demo": "node tests/test-runner.js generate-data"
   },
   "dependencies": {
@@ -44,6 +44,7 @@
     "expo-linking": "~7.1.7",
     "expo-nearby-connections": "^1.0.0",
     "expo-router": "~5.1.4",
+    "expo-secure-store": "~14.2.4",
     "expo-splash-screen": "~0.30.10",
     "expo-status-bar": "~2.2.3",
     "expo-symbols": "~0.4.5",
@@ -57,15 +58,13 @@
     "react-dom": "19.0.0",
     "react-native": "0.79.5",
     "react-native-gesture-handler": "~2.24.0",
-    "react-native-mmkv": "^3.3.0",
+    "react-native-get-random-values": "~1.11.0",
     "react-native-permissions": "^5.4.1",
     "react-native-reanimated": "~3.17.4",
     "react-native-safe-area-context": "5.4.0",
     "react-native-screens": "~4.11.1",
     "react-native-web": "~0.20.0",
-    "react-native-webview": "13.13.5",
-    "react-native-get-random-values": "~1.11.0",
-    "expo-secure-store": "~14.2.4"
+    "react-native-webview": "13.13.5"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

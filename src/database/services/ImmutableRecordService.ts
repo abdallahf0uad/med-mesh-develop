@@ -1,7 +1,7 @@
-import CryptoJS from 'crypto-js';
 import { BaseDocument } from '../types/pouchdb';
 import { decryptString, encryptString } from '../../crypto/recordCrypto';
 import { getEncryptionKeySync, getOrCreateEncryptionKey } from '../../security/encryptionKey';
+import { generateContentHash, generateDocumentId } from '../../utils/contentHash';
 
 export interface ImmutableRecordOptions {
   enableVersioning: boolean;
@@ -36,28 +36,12 @@ export class ImmutableRecordService {
   /**
    * Generate content hash for immutability
    *
-   * Uses SHA-256 from crypto-js so the digest is identical on web and native.
-   * (The previous 32-bit integer fallback collided easily, which defeats the
-   * point of content-addressed records.)
-   */
-  async generateContentHash(content: any): Promise<string> {
-    const contentString = JSON.stringify(content);
-    return CryptoJS.SHA256(contentString).toString(CryptoJS.enc.Hex);
-  }
-
-  /**
-   * Generate document ID based on type and content hash
-   */
-  generateDocumentId(type: string, contentHash: string): string {
-    return `${type}_${contentHash}`;
-  }
-
-  /**
-   * Check if two documents have the same content
+   * Delegates to the single shared implementation in `src/utils/contentHash.ts`
+   * (SHA-256 over the canonical serialisation - identical on web and native).
    */
   async isContentEqual(doc1: any, doc2: any): Promise<boolean> {
-    const hash1 = await this.generateContentHash(doc1);
-    const hash2 = await this.generateContentHash(doc2);
+    const hash1 = await generateContentHash(doc1);
+    const hash2 = await generateContentHash(doc2);
     return hash1 === hash2;
   }
 
@@ -78,8 +62,8 @@ export class ImmutableRecordService {
       updatedAt: new Date(),
     };
 
-    const contentHash = await this.generateContentHash(newContent);
-    const documentId = this.generateDocumentId(originalDoc.type, contentHash);
+    const contentHash = await generateContentHash(newContent);
+    const documentId = generateDocumentId(originalDoc.type, contentHash);
 
     return {
       ...newContent,
@@ -176,7 +160,7 @@ export class ImmutableRecordService {
       }
 
       // Find parent document by content hash
-      const parentId = this.generateDocumentId(currentDoc.type, currentDoc.parentHash);
+      const parentId = generateDocumentId(currentDoc.type, currentDoc.parentHash);
       currentDoc = await getDocument(parentId);
     }
 
@@ -207,7 +191,7 @@ export class ImmutableRecordService {
 
     // Remove hash-related fields before generating hash
     const { _id, _rev, contentHash, parentHash, ...content } = doc;
-    const calculatedHash = await this.generateContentHash(content);
+    const calculatedHash = await generateContentHash(content);
 
     return calculatedHash === contentHash;
   }

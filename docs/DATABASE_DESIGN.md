@@ -233,6 +233,12 @@ try {
 
 This approach provides automatic deduplication at the storage level while maintaining our immutable record semantics.
 
+### 3.4 Content Hash Migration (32-bit → SHA-256)
+
+The content hash implementation was unified (PROMPT 2) onto a single SHA-256 based algorithm computed over the canonical JSON serialisation of the document content (see `src/utils/contentHash.ts`).
+
+**Migration Note:** any records persisted by earlier builds that stored 32-bit hash identifiers must be re-hashed with the new SHA-256 algorithm. These legacy records are transparently re-hashed with their content on the next sync / next write, so the new content-addressed `_id` values (`<type>_<sha256hex>`) are adopted without manual data migration.
+
 ## 4. Data Models
 
 ### 4.1 User Identity (Abstract Interface)

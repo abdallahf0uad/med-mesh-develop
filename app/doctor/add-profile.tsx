@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Modal, FlatList, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import DatePickerModal from '../../components/DatePickerModal';
-import { DatabaseService } from '../../src/database/services/DatabaseService';
+import { DatabaseService } from '../../src/database/services/PouchDatabaseService';
 import { PouchUserRepository } from '../../src/database/repositories';
 import { useAuth } from '../../src/context/AuthContext';
 import { useDatabase } from '../../src/context/DatabaseContext';

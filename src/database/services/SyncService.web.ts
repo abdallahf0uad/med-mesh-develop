@@ -1,5 +1,5 @@
 // Custom Sync Service for MedMesh PouchDB implementation
-import { DatabaseService as PouchDatabaseService } from './PouchDatabaseService';
+import { DatabaseService } from './PouchDatabaseService';
 import { getNearbyConnections } from '../../utils/webNearbyStub';
 import {
   BaseDocument,
@@ -56,14 +56,14 @@ export interface SyncSession {
 
 export class SyncService {
   private static instance: SyncService;
-  private pouchService: PouchDatabaseService;
+  private pouchService: DatabaseService;
   private nearbyConnections: any;
   private currentSession: SyncSession | null = null;
   private deviceId: string;
   private userId: string;
 
   private constructor() {
-    this.pouchService = PouchDatabaseService.getInstance();
+    this.pouchService = DatabaseService.getInstance();
     this.nearbyConnections = getNearbyConnections();
     this.deviceId = this.generateDeviceId();
     this.userId = ''; // Will be set when user is authenticated
