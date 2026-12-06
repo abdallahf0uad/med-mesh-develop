@@ -11,7 +11,7 @@ export class PouchUserRepository implements UserRepository {
 
   async getDeviceUser(): Promise<User | null> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const deviceUser = await storage.getDeviceUser() as UserDocument;
 
       if (!deviceUser) {
@@ -27,7 +27,7 @@ export class PouchUserRepository implements UserRepository {
 
   async createOrUpdateUser(userData: Omit<User, 'id' | 'createdAt'>): Promise<User> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       // Check if user already exists
       const existingUser = await storage.getDeviceUser() as UserDocument;
@@ -116,7 +116,7 @@ export class PouchUserRepository implements UserRepository {
 
   async getAllUsers(): Promise<UserDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       return await storage.findDocuments<UserDocument>({ type: 'user' });
     } catch (error) {
       console.error('Failed to get all users:', error);
@@ -126,7 +126,7 @@ export class PouchUserRepository implements UserRepository {
 
   async deactivateUser(userId: string): Promise<UserDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       return await storage.updateDocument<UserDocument>(userId, { isActive: false });
     } catch (error) {
       console.error('Failed to deactivate user:', error);

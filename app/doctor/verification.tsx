@@ -1,3 +1,4 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
@@ -80,7 +81,7 @@ export default function DoctorVerification(): React.JSX.Element {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            colors={['#3b82f6']}
+            colors={['#0F8B8D']}
           />
         }
       >
@@ -97,14 +98,14 @@ export default function DoctorVerification(): React.JSX.Element {
           <View style={styles.statusHeader}>
             <Text style={styles.statusTitle}>Device Sync</Text>
             {isSyncing && (
-              <ActivityIndicator size="small" color="#3b82f6" />
+              <ActivityIndicator size="small" color="#0F8B8D" />
             )}
           </View>
 
           <View style={styles.statusContent}>
             {isSyncing ? (
               <View style={styles.searchingContainer}>
-                <ActivityIndicator size="large" color="#3b82f6" />
+                <ActivityIndicator size="large" color="#0F8B8D" />
                 <Text style={styles.searchingText}>Searching for nearby doctors...</Text>
               </View>
             ) : hasSynced ? (
@@ -180,9 +181,9 @@ export default function DoctorVerification(): React.JSX.Element {
         {/* Continue Button */}
         <View style={styles.buttonContainer}>
           <TouchableOpacity
-            style={[styles.continueButton, !hasSynced && styles.disabledButton]}
+            style={[styles.continueButton, !(Platform.OS === 'web' || hasSynced) && styles.disabledButton]}
             onPress={handleContinue}
-            disabled={!hasSynced}
+            disabled={Platform.OS !== 'web' && !hasSynced}
           >
             <Text style={styles.continueButtonText}>
               Continue to Dashboard
@@ -197,7 +198,7 @@ export default function DoctorVerification(): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   scrollView: {
     flex: 1,
@@ -207,8 +208,8 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: '#ffffff',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    shadowColor: '#000000',
+    borderBottomColor: '#D6E6E8',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -220,14 +221,14 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
     textAlign: 'center',
-    color: '#666666',
+    color: '#5A7378',
     lineHeight: 22,
   },
   statusCard: {
@@ -235,7 +236,7 @@ const styles = StyleSheet.create({
     margin: 16,
     padding: 24,
     borderRadius: 16,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 5,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   statusHeader: {
     flexDirection: 'row',
@@ -255,7 +256,7 @@ const styles = StyleSheet.create({
   statusTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#1e293b',
+    color: '#12343B',
   },
   statusContent: {
     alignItems: 'center',
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
   },
   searchingText: {
     fontSize: 16,
-    color: '#64748b',
+    color: '#5A7378',
     marginTop: 12,
     textAlign: 'center',
   },
@@ -274,12 +275,12 @@ const styles = StyleSheet.create({
   },
   successIcon: {
     fontSize: 48,
-    color: '#10b981',
+    color: '#16A085',
     marginBottom: 8,
   },
   successText: {
     fontSize: 18,
-    color: '#10b981',
+    color: '#16A085',
     fontWeight: '600',
   },
   pendingContainer: {
@@ -305,7 +306,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 14,
-    color: '#ef4444',
+    color: '#D64545',
     textAlign: 'center',
   },
   doctorCard: {
@@ -313,7 +314,7 @@ const styles = StyleSheet.create({
     margin: 16,
     padding: 24,
     borderRadius: 16,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -322,12 +323,12 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 5,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   doctorCardTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
+    color: '#12343B',
     marginBottom: 12,
   },
   doctorInfo: {
@@ -336,24 +337,24 @@ const styles = StyleSheet.create({
   doctorName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1e293b',
+    color: '#12343B',
     marginBottom: 4,
   },
   doctorSpecialty: {
     fontSize: 14,
-    color: '#64748b',
+    color: '#5A7378',
     marginBottom: 2,
   },
   doctorDistance: {
     fontSize: 14,
-    color: '#64748b',
+    color: '#5A7378',
   },
   section: {
     backgroundColor: '#ffffff',
     margin: 16,
     padding: 24,
     borderRadius: 16,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -362,26 +363,26 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 5,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     marginBottom: 16,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     paddingBottom: 12,
     borderBottomWidth: 2,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   actionButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 16,
     paddingHorizontal: 24,
     borderRadius: 12,
     alignItems: 'center',
     marginBottom: 12,
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -391,8 +392,8 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   secondaryButton: {
-    backgroundColor: '#6b7280',
-    shadowColor: '#6b7280',
+    backgroundColor: '#5A7378',
+    shadowColor: '#5A7378',
   },
   actionButtonText: {
     color: '#ffffff',
@@ -401,7 +402,7 @@ const styles = StyleSheet.create({
   },
   instructionText: {
     fontSize: 16,
-    color: '#64748b',
+    color: '#5A7378',
     marginBottom: 8,
     lineHeight: 24,
   },
@@ -410,11 +411,11 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   continueButton: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#16A085',
     paddingVertical: 18,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#10b981',
+    shadowColor: '#16A085',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -424,14 +425,14 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   disabledButton: {
-    backgroundColor: '#d1d5db',
+    backgroundColor: '#D6E6E8',
     shadowColor: 'transparent',
   },
   continueButtonText: {
     color: '#ffffff',
     fontSize: 17,
     fontWeight: '700',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     letterSpacing: 0.5,
   },
 });

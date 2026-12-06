@@ -32,7 +32,7 @@ export function formatFullName(nameParts: NameParts): string {
 /**
  * Formats initials from a full name
  * @param nameParts Object containing firstName, middleName?, and lastName
- * @returns Uppercase initials string (e.g., "J.D." for John Doe)
+ * @returns Uppercase initials string (e.g., "J.D.")
  */
 export function formatInitials(nameParts: NameParts): string {
   const { firstName, middleName, lastName } = nameParts;
@@ -57,7 +57,7 @@ export function formatInitials(nameParts: NameParts): string {
 /**
  * Returns a short name (first name + last initial) for casual display
  * @param nameParts Object containing firstName, middleName?, and lastName
- * @returns Short name format (e.g., "John D." for John Doe)
+ * @returns Short name format (e.g., "First L.")
  */
 export function formatShortName(nameParts: NameParts): string {
   const { firstName, lastName } = nameParts;

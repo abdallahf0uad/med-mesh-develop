@@ -1,21 +1,24 @@
 /**
  * Platform-Agnostic Storage Service
  *
- * Provides a unified interface for data persistence across platforms:
- * - Web: Uses PouchDB with IndexedDB
- * - Mobile (React Native): Uses MMKV
+ * Unified storage decision (PROMPT 2):
+ * - PouchDB is the single storage backend on ALL platforms.
+ * - Web: PouchDB with the IndexedDB adapter.
+ * - React Native (iOS / Android): PouchDB with the AsyncStorage adapter.
+ *
+ * There is no second storage implementation anymore - this service is the only
+ * entry point used by the app, the repositories and the sync layer.
  */
 
 import { BaseDocument } from '../types/pouchdb';
 import { DatabaseService } from './PouchDatabaseService';
-import { MMKVStorageService } from './MMKVStorageService';
 
 // Platform detection utility
 function isReactNative(): boolean {
   return typeof navigator !== 'undefined' && navigator.product === 'ReactNative';
 }
 
-// Common interface for both storage implementations
+// Common interface for the storage implementation
 interface IStorageService {
   initialize(): Promise<void>;
   createDocument<T extends BaseDocument>(
@@ -27,6 +30,15 @@ interface IStorageService {
   ): Promise<T>;
   getDocument<T extends BaseDocument>(id: string): Promise<T | null>;
   findDocuments<T extends BaseDocument>(selector: any, options?: any): Promise<T[]>;
+  getAllDocsPage<T extends BaseDocument>(options: {
+    prefix: string;
+    limit?: number;
+    startAfterId?: string | null;
+  }): Promise<{ docs: T[]; lastId: string | null; hasMore: boolean }>;
+  findDocumentsPage<T extends BaseDocument>(
+    selector: any,
+    options?: { limit?: number; bookmark?: string | null; sort?: any[]; useIndex?: string | string[] }
+  ): Promise<{ docs: T[]; bookmark: string | null; hasMore: boolean }>;
   updateDocument<T extends BaseDocument>(id: string, updates: Partial<T>): Promise<T>;
   deleteDocument(id: string): Promise<boolean>;
   getDeviceUser(): Promise<BaseDocument | null>;
@@ -40,23 +52,19 @@ interface IStorageService {
 }
 
 /**
- * Unified Storage Service that delegates to the appropriate platform implementation
+ * Unified Storage Service - the single entry point for persistence.
+ *
+ * Delegates to the PouchDB-backed `DatabaseService`, which uses IndexedDB on
+ * web and AsyncStorage on React Native.
  */
 export class StorageService implements IStorageService {
   private static instance: StorageService;
-  private backend: DatabaseService | MMKVStorageService;
+  private backend: DatabaseService;
   private platform: 'web' | 'mobile';
 
   private constructor() {
-    if (isReactNative()) {
-      this.backend = MMKVStorageService.getInstance();
-      this.platform = 'mobile';
-      console.log('Storage Service: Using MMKV for mobile');
-    } else {
-      this.backend = DatabaseService.getInstance();
-      this.platform = 'web';
-      console.log('Storage Service: Using PouchDB for web');
-    }
+    this.backend = DatabaseService.getInstance();
+    this.platform = isReactNative() ? 'mobile' : 'web';
   }
 
   static getInstance(): StorageService {
@@ -69,9 +77,7 @@ export class StorageService implements IStorageService {
   static createInstance(dbName?: string): StorageService {
     // Create a new instance with custom database name (for testing)
     const service = new StorageService();
-    if (service.platform === 'web') {
-      service.backend = DatabaseService.createInstance(dbName || 'medmesh_test');
-    }
+    service.backend = DatabaseService.createInstance(dbName || 'medmesh_test');
     return service;
   }
 
@@ -89,8 +95,7 @@ export class StorageService implements IStorageService {
     baseDocument: Omit<T, '_id' | '_rev' | 'createdAt' | 'updatedAt' | 'contentHash'>,
     parentHash?: string
   ): Promise<T> {
-    // Both DatabaseService and MMKVStorageService have createImmutableRecord
-    return (this.backend as any).createImmutableRecord(baseDocument, parentHash) as Promise<T>;
+    return this.backend.createImmutableRecord<T>(baseDocument, parentHash);
   }
 
   async getDocument<T extends BaseDocument>(id: string): Promise<T | null> {
@@ -102,6 +107,21 @@ export class StorageService implements IStorageService {
     options?: any
   ): Promise<T[]> {
     return this.backend.findDocuments<T>(selector, options);
+  }
+
+  async getAllDocsPage<T extends BaseDocument>(options: {
+    prefix: string;
+    limit?: number;
+    startAfterId?: string | null;
+  }): Promise<{ docs: T[]; lastId: string | null; hasMore: boolean }> {
+    return this.backend.getAllDocsPage<T>(options);
+  }
+
+  async findDocumentsPage<T extends BaseDocument>(
+    selector: any,
+    options?: { limit?: number; bookmark?: string | null; sort?: any[]; useIndex?: string | string[] }
+  ): Promise<{ docs: T[]; bookmark: string | null; hasMore: boolean }> {
+    return this.backend.findDocumentsPage<T>(selector, options);
   }
 
   async updateDocument<T extends BaseDocument>(
@@ -153,13 +173,8 @@ export class StorageService implements IStorageService {
     return this.platform;
   }
 
-  getBackend(): DatabaseService | MMKVStorageService {
+  getBackend(): DatabaseService {
     return this.backend;
-  }
-
-  // Convenience method for accessing the pouch service (backward compatibility)
-  getPouchService(): this {
-    return this;
   }
 }
 

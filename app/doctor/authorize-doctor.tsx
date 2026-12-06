@@ -1,81 +1,23 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React from 'react';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useNearbyConnection } from '../../context/NearbyConnectionContext';
 
-interface Device {
-  id: string;
-  name: string;
-  deviceName: string;
-  distance: string;
-  lastSeen: string;
-  battery: number;
-  status: 'authorized' | 'onboarding' | 'pending';
-}
+// Fallback used on web, where the nearby-connection provider is not mounted.
+const useNearbyConnectionFallback = () => ({
+  nearbyPeers: [] as { peerId: string; name: string }[],
+  connectedPeer: null as { peerId: string; name: string } | null,
+  connectionStatus: 'disconnected',
+  connectToPeer: (_peerId: string) => {},
+  disconnect: () => {},
+});
+
+const useConnection = Platform.OS === 'web' ? useNearbyConnectionFallback : useNearbyConnection;
 
 export default function AuthorizeDoctor() {
   const router = useRouter();
-  const [isScanning, setIsScanning] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [devices, setDevices] = useState<Device[]>([]);
-  const [selectedDevices, setSelectedDevices] = useState<string[]>([]);
-
-  // Mock devices data
-  const mockDevices: Device[] = [
-    {
-      id: '1',
-      name: 'Doctor Ahmed',
-      deviceName: "Ahmed's iPhone",
-      distance: '2.4m',
-      lastSeen: '11:49:05',
-      battery: 81,
-      status: 'authorized',
-    },
-    {
-      id: '2',
-      name: 'Doctor Sarah',
-      deviceName: "Sara's iPhone",
-      distance: '5.4m',
-      lastSeen: '11:48:18',
-      battery: 81,
-      status: 'onboarding',
-    },
-  ];
-
-  useEffect(() => {
-    // Simulate initial scanning
-    const timer = setTimeout(() => {
-      setIsScanning(false);
-      setDevices(mockDevices);
-    }, 2000);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  const handleRefresh = () => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-      setDevices(mockDevices);
-    }, 1500);
-  };
-
-  const handleDeviceSelect = (deviceId: string) => {
-    setSelectedDevices((prev) => {
-      if (prev.includes(deviceId)) {
-        return prev.filter((id) => id !== deviceId);
-      } else {
-        return [...prev, deviceId];
-      }
-    });
-  };
-
-  const handleOnboardNewDoctor = () => {
-    if (selectedDevices.length === 2) {
-      router.push('/doctor/onboard-review');
-    }
-  };
-
-  const canOnboard = selectedDevices.length === 2;
+  const { nearbyPeers, connectedPeer, connectionStatus, connectToPeer, disconnect } = useConnection();
 
   return (
     <View style={styles.container}>
@@ -91,139 +33,69 @@ export default function AuthorizeDoctor() {
         {/* Title Section */}
         <View style={styles.titleSection}>
           <Text style={styles.title}>Authorize New Doctor</Text>
-          <Text style={styles.subtitle}>Select devices to onboard new doctors</Text>
+          <Text style={styles.subtitle}>
+            Connect to a doctor&apos;s device that is discoverable on the local network
+          </Text>
         </View>
 
-        {/* Scanning Status */}
-        {isScanning && (
-          <View style={styles.scanningBox}>
-            <ActivityIndicator size="small" color="#3b82f6" />
-            <Text style={styles.scanningText}>Searching local devices...</Text>
-          </View>
-        )}
+        {/* Connection Status */}
+        <View style={styles.statusBox}>
+          <Text style={styles.statusLabel}>Connection status</Text>
+          <Text style={styles.statusValue}>{connectionStatus}</Text>
+        </View>
 
-        {/* Devices Found Header */}
-        {!isScanning && (
-          <View style={styles.devicesHeader}>
-            <Text style={styles.devicesCount}>Found {devices.length} devices</Text>
-            <TouchableOpacity onPress={handleRefresh} style={styles.refreshButton}>
-              {isRefreshing ? (
-                <ActivityIndicator size="small" color="#3b82f6" />
-              ) : (
-                <Text style={styles.refreshIcon}>↻</Text>
-              )}
-              <Text style={styles.refreshText}>Refreshing...</Text>
+        {/* Connected peer */}
+        {connectedPeer && (
+          <View style={styles.connectedCard}>
+            <View>
+              <Text style={styles.deviceName}>{connectedPeer.name}</Text>
+              <Text style={styles.deviceModel}>Connected</Text>
+            </View>
+            <TouchableOpacity style={styles.disconnectButton} onPress={disconnect}>
+              <Text style={styles.disconnectButtonText}>Disconnect</Text>
             </TouchableOpacity>
           </View>
         )}
 
+        {/* Devices Found Header */}
+        <View style={styles.devicesHeader}>
+          <Text style={styles.devicesCount}>Found {nearbyPeers.length} devices</Text>
+        </View>
+
         {/* Device List */}
-        {!isScanning && (
+        {nearbyPeers.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>No nearby devices found</Text>
+            <Text style={styles.emptySubtitle}>
+              Make sure the other device has MedMesh open, Bluetooth is enabled, and both
+              devices are close together.
+            </Text>
+          </View>
+        ) : (
           <View style={styles.deviceList}>
-            {devices.map((device) => {
-              const isSelected = selectedDevices.includes(device.id);
+            {nearbyPeers.map((peer) => {
+              const isConnected = connectedPeer?.peerId === peer.peerId;
               return (
-                <TouchableOpacity
-                  key={device.id}
-                  style={[
-                    styles.deviceCard,
-                    device.status === 'authorized' && styles.deviceCardAuthorized,
-                    device.status === 'onboarding' && styles.deviceCardOnboarding,
-                    isSelected && styles.deviceCardSelected,
-                  ]}
-                  onPress={() => handleDeviceSelect(device.id)}
-                  activeOpacity={0.7}
-                >
-                {/* Selection Checkbox */}
-                <View
-                  style={[
-                    styles.selectionCheckbox,
-                    isSelected && styles.selectionCheckboxSelected,
-                  ]}
-                >
-                  {isSelected && <Text style={styles.checkboxText}>✓</Text>}
-                </View>
-
-                {/* Status Icon */}
-                <View
-                  style={[
-                    styles.statusIcon,
-                    device.status === 'authorized' && styles.statusIconAuthorized,
-                    device.status === 'onboarding' && styles.statusIconOnboarding,
-                  ]}
-                >
-                  <Text style={styles.statusIconText}>
-                    {device.status === 'authorized' ? '✓' : '⚠'}
-                  </Text>
-                </View>
-
-                {/* Device Info */}
-                <View style={styles.deviceInfo}>
-                  <Text style={styles.deviceName}>{device.name}</Text>
-                  <Text style={styles.deviceModel}>{device.deviceName}</Text>
-                  <View style={styles.deviceMeta}>
-                    <View style={styles.distanceBadge}>
-                      <Text style={styles.distanceIcon}>📱</Text>
-                      <Text style={styles.distanceText}>{device.distance}</Text>
-                    </View>
-                    <Text style={styles.lastSeenText}>Last seen: {device.lastSeen}</Text>
+                <View key={peer.peerId} style={styles.deviceCard}>
+                  <View style={styles.deviceInfo}>
+                    <Text style={styles.deviceName}>{peer.name}</Text>
+                    <Text style={styles.deviceModel}>{peer.peerId}</Text>
                   </View>
-                </View>
-
-                {/* Battery Indicator */}
-                <View style={styles.batteryContainer}>
-                  <View style={styles.batteryBar}>
-                    <View
-                      style={[
-                        styles.batteryFill,
-                        device.status === 'authorized' && styles.batteryFillAuthorized,
-                        device.status === 'onboarding' && styles.batteryFillOnboarding,
-                        { width: `${device.battery}%` },
-                      ]}
-                    />
-                  </View>
-                  <Text style={styles.batteryText}>{device.battery}%</Text>
-                </View>
-
-                {/* Status Badge */}
-                <View style={styles.statusBadgeContainer}>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      device.status === 'authorized' && styles.statusBadgeAuthorized,
-                      device.status === 'onboarding' && styles.statusBadgeOnboarding,
-                    ]}
+                  <TouchableOpacity
+                    style={[styles.connectButton, isConnected && styles.connectButtonDisabled]}
+                    onPress={() => connectToPeer(peer.peerId)}
+                    disabled={isConnected}
                   >
-                    <Text
-                      style={[
-                        styles.statusBadgeText,
-                        device.status === 'authorized' && styles.statusBadgeTextAuthorized,
-                        device.status === 'onboarding' && styles.statusBadgeTextOnboarding,
-                      ]}
-                    >
-                      {device.status === 'authorized' ? 'Authorized Doctor' : 'Onboarding Doctor'}
+                    <Text style={styles.connectButtonText}>
+                      {isConnected ? 'Connected' : 'Connect'}
                     </Text>
-                  </View>
+                  </TouchableOpacity>
                 </View>
-              </TouchableOpacity>
-            );
+              );
             })}
           </View>
         )}
       </ScrollView>
-
-      {/* Bottom Button */}
-      <View style={styles.bottomContainer}>
-        <TouchableOpacity
-          style={[styles.onboardButton, canOnboard && styles.onboardButtonEnabled]}
-          onPress={handleOnboardNewDoctor}
-          disabled={!canOnboard}
-        >
-          <Text style={[styles.onboardButtonText, canOnboard && styles.onboardButtonTextEnabled]}>
-            Onboard New Doctor {selectedDevices.length > 0 && `(${selectedDevices.length}/2)`}
-          </Text>
-        </TouchableOpacity>
-      </View>
     </View>
   );
 }
@@ -231,7 +103,7 @@ export default function AuthorizeDoctor() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
@@ -241,7 +113,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
     gap: 12,
   },
   backButton: {
@@ -252,12 +124,12 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     fontSize: 24,
-    color: '#1e293b',
+    color: '#12343B',
   },
   headerTitle: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   content: {
     flex: 1,
@@ -269,29 +141,50 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
-  scanningBox: {
-    backgroundColor: '#dbeafe',
+  statusBox: {
+    backgroundColor: '#E6F5F5',
     marginHorizontal: 20,
     marginBottom: 20,
     padding: 16,
     borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
   },
-  scanningText: {
-    fontSize: 14,
-    color: '#3b82f6',
-    fontFamily: 'Arial, sans-serif',
+  statusLabel: {
+    fontSize: 12,
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    marginBottom: 4,
+  },
+  statusValue: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#0F8B8D',
+    fontFamily: Fonts.system,
+  },
+  connectedCard: {
+    backgroundColor: '#ffffff',
+    marginHorizontal: 20,
+    marginBottom: 20,
+    borderRadius: 16,
+    padding: 16,
+    borderLeftWidth: 4,
+    borderLeftColor: '#16A085',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    shadowColor: '#12343B',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
   },
   devicesHeader: {
     flexDirection: 'row',
@@ -303,226 +196,88 @@ const styles = StyleSheet.create({
   devicesCount: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
-  },
-  refreshButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  refreshIcon: {
-    fontSize: 18,
-    color: '#3b82f6',
-  },
-  refreshText: {
-    fontSize: 14,
-    color: '#3b82f6',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   deviceList: {
     paddingHorizontal: 20,
     gap: 16,
-    paddingBottom: 100,
+    paddingBottom: 40,
   },
   deviceCard: {
     backgroundColor: '#ffffff',
     borderRadius: 16,
     padding: 16,
-    borderLeftWidth: 4,
-    shadowColor: '#000000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    shadowColor: '#12343B',
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 3,
   },
-  deviceCardAuthorized: {
-    borderLeftColor: '#22c55e',
-  },
-  deviceCardOnboarding: {
-    borderLeftColor: '#ef4444',
-  },
-  deviceCardSelected: {
-    borderWidth: 2,
-    borderColor: '#3b82f6',
-    backgroundColor: '#f0f9ff',
-  },
-  selectionCheckbox: {
-    position: 'absolute',
-    top: 16,
-    left: 16,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#ffffff',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  selectionCheckboxSelected: {
-    backgroundColor: '#3b82f6',
-    borderColor: '#3b82f6',
-  },
-  checkboxText: {
-    fontSize: 14,
-    color: '#ffffff',
-    fontWeight: 'bold',
-  },
-  statusIcon: {
-    position: 'absolute',
-    top: 16,
-    right: 16,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  statusIconAuthorized: {
-    backgroundColor: '#22c55e',
-  },
-  statusIconOnboarding: {
-    backgroundColor: '#ef4444',
-  },
-  statusIconText: {
-    fontSize: 16,
-    color: '#ffffff',
-  },
   deviceInfo: {
-    marginBottom: 12,
-    paddingRight: 40,
-    paddingLeft: 36,
+    flex: 1,
+    marginRight: 12,
   },
   deviceName: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   deviceModel: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+  },
+  connectButton: {
+    backgroundColor: '#0F8B8D',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  connectButtonDisabled: {
+    backgroundColor: '#16A085',
+  },
+  connectButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#ffffff',
+    fontFamily: Fonts.system,
+  },
+  disconnectButton: {
+    backgroundColor: '#D64545',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  disconnectButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#ffffff',
+    fontFamily: Fonts.system,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 40,
+    paddingHorizontal: 32,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginBottom: 8,
+    textAlign: 'center',
   },
-  deviceMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  distanceBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  distanceIcon: {
-    fontSize: 12,
-  },
-  distanceText: {
-    fontSize: 12,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
-  },
-  lastSeenText: {
-    fontSize: 12,
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
-  },
-  batteryContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-    paddingLeft: 36,
-  },
-  batteryBar: {
-    flex: 1,
-    height: 8,
-    backgroundColor: '#e2e8f0',
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  batteryFill: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  batteryFillAuthorized: {
-    backgroundColor: '#22c55e',
-  },
-  batteryFillOnboarding: {
-    backgroundColor: '#ef4444',
-  },
-  batteryText: {
-    fontSize: 12,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
-    minWidth: 35,
-  },
-  statusBadgeContainer: {
-    alignItems: 'flex-start',
-    paddingLeft: 36,
-  },
-  statusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-  },
-  statusBadgeAuthorized: {
-    backgroundColor: '#22c55e',
-  },
-  statusBadgeOnboarding: {
-    backgroundColor: '#ef4444',
-  },
-  statusBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
-  },
-  statusBadgeTextAuthorized: {
-    color: '#ffffff',
-  },
-  statusBadgeTextOnboarding: {
-    color: '#ffffff',
-  },
-  bottomContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#ffffff',
-    padding: 20,
-    borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-  },
-  onboardButton: {
-    backgroundColor: '#e2e8f0',
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  onboardButtonEnabled: {
-    backgroundColor: '#3b82f6',
-    shadowColor: '#3b82f6',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  onboardButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
-  },
-  onboardButtonTextEnabled: {
-    color: '#ffffff',
+  emptySubtitle: {
+    fontSize: 14,
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    textAlign: 'center',
+    lineHeight: 20,
   },
 });

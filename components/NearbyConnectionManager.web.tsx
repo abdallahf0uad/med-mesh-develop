@@ -24,12 +24,8 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
 
       const startOperation = async () => {
         try {
-          console.log('Starting web nearby connections simulation...');
-          // Simulate web discovery
           await nearbyConnections.startDiscovery('Peer-Device');
-          console.log('Web discovery started');
           stopOperation = () => {
-            console.log('Stopping web discovery...');
             nearbyConnections.stopDiscovery();
           };
         } catch (error) {
@@ -67,12 +63,8 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       nearbyConnections.on('disconnected', onDisconnected);
       listeners.push(() => nearbyConnections.off('disconnected', onDisconnected));
 
-      const onTextReceived = ({ peerId, text }: { peerId: string; text: string }) => {
-        console.log(`Web message from ${peerId}: ${text}`);
-        // Simulate sync notification
-        setTimeout(() => {
-          alert('Synced: your devices are now synced.');
-        }, 1000);
+      const onTextReceived = ({ peerId }: { peerId: string; text: string }) => {
+        console.log(`Web message received from ${peerId}`);
       };
       nearbyConnections.on('textReceived', onTextReceived);
       listeners.push(() => nearbyConnections.off('textReceived', onTextReceived));

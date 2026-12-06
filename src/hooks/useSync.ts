@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { SyncService } from '../database/services/SyncService.web';
 
@@ -16,6 +16,34 @@ export interface UseSyncReturn {
   initializeSync: (userId: string) => Promise<void>;
 }
 
+function isOffline(): boolean {
+  try {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Shared guard across every `useSync` instance. A second start is ignored, and
+ * logout can cancel the single active handle through `cancelSync()`.
+ */
+const syncState = { syncing: false };
+
+export function cancelSync(): void {
+  syncState.syncing = false;
+  SyncService.getInstance().cancelSync();
+}
+
+/**
+ * Peer-to-peer sync entry point.
+ *
+ * PROMPT 5 removed the previous 1-second `setInterval` that polled the sync
+ * session forever. Sync is now strictly manual/event driven:
+ * - `syncWithPeer` guards against a double start while one is running.
+ * - It skips the attempt when the device is offline.
+ * - The UI updates once, when the awaited sync settles.
+ */
 export function useSync(): UseSyncReturn {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -48,11 +76,24 @@ export function useSync(): UseSyncReturn {
       return;
     }
 
-    try {
-      setIsSyncing(true);
-      setSyncError(null);
-      setSyncSession(null);
+    // A second tap must not start a parallel session.
+    if (syncState.syncing) {
+      return;
+    }
 
+    if (isOffline()) {
+      const errorMessage = 'No network connection. Sync will run when you are back online.';
+      setSyncError(errorMessage);
+      Alert.alert('Sync Skipped', errorMessage);
+      return;
+    }
+
+    syncState.syncing = true;
+    setIsSyncing(true);
+    setSyncError(null);
+    setSyncSession(null);
+
+    try {
       await syncService.syncWithPeer(peerId);
       setLastSyncTime(new Date());
 
@@ -69,6 +110,7 @@ export function useSync(): UseSyncReturn {
       setSyncError(errorMessage);
       Alert.alert('Sync Failed', errorMessage);
     } finally {
+      syncState.syncing = false;
       setIsSyncing(false);
     }
   }, [syncService, isInitialized]);
@@ -92,28 +134,6 @@ export function useSync(): UseSyncReturn {
       };
     }
   }, [syncService, lastSyncTime]);
-
-  // Monitor sync session changes
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const session = syncService.getCurrentSession();
-      if (session && (!syncSession || session.status !== syncSession.status)) {
-        setSyncSession(session);
-
-        // Update last sync time when session completes
-        if (session.status === 'completed' && !lastSyncTime) {
-          setLastSyncTime(new Date());
-        }
-
-        // Handle failed sessions
-        if (session.status === 'failed' && session.error) {
-          setSyncError(session.error);
-        }
-      }
-    }, 1000); // Check every second
-
-    return () => clearInterval(interval);
-  }, [syncService, syncSession, lastSyncTime]);
 
   return {
     isSyncing,

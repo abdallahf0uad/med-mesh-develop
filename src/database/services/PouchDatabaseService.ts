@@ -2,10 +2,10 @@
 import {
   DATABASE_INDEXES,
   BaseDocument,
-  generateContentHash,
-  generateDocumentId
+  PatientDocument,
 } from '../types/pouchdb';
-import { ImmutableRecordService } from './ImmutableRecordService';
+import { generateContentHash, generateDocumentId } from '../../utils/contentHash';
+import { buildPatientSearchName } from '../../utils/patientSearch';
 
 // Platform detection utility
 function isReactNative(): boolean {
@@ -25,6 +25,30 @@ const POUCH_ADAPTERS = {
   ASYNC_STORAGE: 'asyncstorage',
   INDEXED_DB: 'indexeddb',
 } as const;
+
+/**
+ * Unwraps the `default` export chain of a dynamically imported module.
+ *
+ * Bundlers disagree about how many `default` layers an ES module has after
+ * interop, so `import('x')` can yield the plugin itself, `{ default: plugin }`
+ * or even `{ default: { default: plugin } }`. Passing the wrapper to
+ * `PouchDB.plugin()` silently registers nothing, which then surfaces later as
+ * "Invalid Adapter: asyncstorage".
+ */
+function unwrapModuleDefault(module: unknown): any {
+  let value: any = module;
+
+  for (let depth = 0; depth < 3; depth += 1) {
+    if (value && typeof value === 'object' && 'default' in value) {
+      value = value.default;
+    } else {
+      break;
+    }
+  }
+
+  return value;
+}
+
 
 function getLocalStorageSafe(): StorageLike | null {
   try {
@@ -46,8 +70,8 @@ function getLocalStorageSafe(): StorageLike | null {
 async function initializePouchDB(): Promise<PouchInitResult> {
   try {
     // Load PouchDB modules at runtime to avoid "self is not defined" errors
-    const PouchDB = (await import('pouchdb-browser')).default;
-    const FindPlugin = (await import('pouchdb-find')).default;
+    const PouchDB = unwrapModuleDefault(await import('pouchdb-browser'));
+    const FindPlugin = unwrapModuleDefault(await import('pouchdb-find'));
 
     // Enable find plugin first
     PouchDB.plugin(FindPlugin);
@@ -59,8 +83,41 @@ async function initializePouchDB(): Promise<PouchInitResult> {
         await import('@react-native-async-storage/async-storage');
 
         const AsyncStorageAdapterModule = await import('pouchdb-adapter-asyncstorage');
-        const AsyncStorageAdapter = (AsyncStorageAdapterModule as any).default ?? AsyncStorageAdapterModule;
-        PouchDB.plugin(AsyncStorageAdapter);
+        const AsyncStorageAdapter = unwrapModuleDefault(AsyncStorageAdapterModule);
+
+        // `pouchdb-adapter-asyncstorage` decides whether it may register itself
+        // by calling `valid()`, which still checks the long-removed
+        // `require('react-native').AsyncStorage` export. On modern React Native
+        // that returns false, `PouchDB.adapter()` silently skips the
+        // registration, and the first query fails with
+        // "Invalid Adapter: asyncstorage". Force the legacy check to pass while
+        // the plugin registers, then restore the original implementation.
+        const originalAdapterRegistration = PouchDB.adapter;
+        PouchDB.adapter = function registerAdapterWithForcedValidity(
+          id: string,
+          adapterObject: any,
+          addToPreferredAdapters?: boolean
+        ) {
+          if (adapterObject && typeof adapterObject.valid === 'function') {
+            adapterObject.valid = () => true;
+          }
+          return originalAdapterRegistration.call(
+            PouchDB,
+            id,
+            adapterObject,
+            addToPreferredAdapters
+          );
+        };
+
+        try {
+          PouchDB.plugin(AsyncStorageAdapter);
+        } finally {
+          PouchDB.adapter = originalAdapterRegistration;
+        }
+
+        if (!PouchDB.adapters?.[POUCH_ADAPTERS.ASYNC_STORAGE]) {
+          throw new Error('The asyncstorage adapter did not register itself.');
+        }
 
         console.log('PouchDB initialized with explicit AsyncStorage adapter for React Native');
         return {
@@ -97,12 +154,10 @@ async function initializePouchDB(): Promise<PouchInitResult> {
 export class DatabaseService {
   private static instance: DatabaseService;
   private db: any | null = null;
-  private immutableService: ImmutableRecordService;
   private initialized = false;
   private readonly DB_NAME: string;
 
   constructor(dbName?: string) {
-    this.immutableService = ImmutableRecordService.getInstance();
     this.DB_NAME = dbName || this.getDatabaseName();
   }
 
@@ -170,7 +225,16 @@ export class DatabaseService {
       
       // Initialize with default user if none exists
       await this.initializeDefaultUser();
-      
+
+      // One-time migration for patients created before PROMPT 5: add the
+      // normalised `searchName` used by the index-backed search. Failures are
+      // non-fatal, the app keeps working with the old un-indexed data.
+      try {
+        await this.backfillPatientSearchNames();
+      } catch (migrationError) {
+        console.warn('Patient search-name backfill skipped:', migrationError);
+      }
+
       this.initialized = true;
       const info = await this.db.info();
       const activeAdapter = (info as any).adapter || adapter || 'unknown';
@@ -189,6 +253,9 @@ export class DatabaseService {
         await this.db.createIndex({
           index: indexDef.index,
           name: indexDef.name,
+          // Without an explicit ddoc PouchDB invents one, so `use_index`
+          // lookups (e.g. ['medical-records', 'record-patient-index']) miss.
+          ddoc: indexDef.ddoc,
         });
       } catch (error) {
         console.warn(`Failed to create index ${indexDef.name}:`, error);
@@ -197,32 +264,9 @@ export class DatabaseService {
   }
 
   private async initializeDefaultUser(): Promise<void> {
-    if (!this.db) return;
-
-    try {
-      const deviceUser = await this.getDeviceUser();
-      if (!deviceUser) {
-        // Create default device user
-        const deviceId = this.generateDeviceId();
-        const userDoc: any = {
-          _id: generateDocumentId('user'),
-          type: 'user',
-          firstName: 'Device',
-          lastName: 'User',
-          role: 'doctor', // Default to doctor for self-recording
-          deviceId,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          createdBy: deviceId,
-        };
-
-        await this.db.put(userDoc);
-        console.log('Created default device user:', deviceId);
-      }
-    } catch (error) {
-      console.error('Failed to initialize default user:', error);
-    }
+    // The app now requires an explicit sign-up (see AuthContext / AuthGate),
+    // so we never seed a default account that could be used without a password.
+    return;
   }
 
   private generateDeviceId(): string {
@@ -256,12 +300,12 @@ export class DatabaseService {
     }
 
     const now = new Date();
-    const content = JSON.stringify(document);
-    const contentHash = await generateContentHash(content);
-    
+    const contentHash = await generateContentHash(document);
+    const documentId = generateDocumentId(document.type, contentHash);
+
     const docToSave = {
       ...document,
-      _id: generateDocumentId(document.type, contentHash),
+      _id: documentId,
       contentHash,
       createdAt: now,
       updatedAt: now,
@@ -340,6 +384,144 @@ export class DatabaseService {
     return result.docs as T[];
   }
 
+  /**
+   * Paged `allDocs` read over a key prefix.
+   *
+   * Documents created by this service always have the shape
+   * `<type>_<sha256>`, so a prefix like `patient_` selects one document type.
+   * Only `limit` documents (plus one probe) are read per call; the caller keeps
+   * just the pages it already displayed.
+   */
+  async getAllDocsPage<T extends BaseDocument>(options: {
+    prefix: string;
+    limit?: number;
+    startAfterId?: string | null;
+  }): Promise<{
+    docs: T[];
+    lastId: string | null;
+    hasMore: boolean;
+  }> {
+    if (!this.db) {
+      throw new Error('Database not initialized');
+    }
+
+    const limit = Math.max(1, options.limit ?? 20);
+    const endkey = `${options.prefix}\ufff0`;
+    const startAfterId = options.startAfterId || null;
+
+    const result = await this.db.allDocs({
+      include_docs: true,
+      startkey: startAfterId || options.prefix,
+      endkey,
+      skip: startAfterId ? 1 : 0,
+      // Read one extra row to know whether another page exists.
+      limit: limit + 1,
+    });
+
+    const rows = result.rows as any[];
+    // The probe row decides whether another page exists. Deleted rows still
+    // advance the cursor, but are not returned as documents.
+    const hasMore = rows.length > limit;
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+    const docs = pageRows
+      .filter((row) => row.doc && !row.doc._deleted)
+      .map((row) => row.doc as T);
+
+    return {
+      docs,
+      lastId: pageRows.length ? pageRows[pageRows.length - 1].id : null,
+      hasMore,
+    };
+  }
+
+  /**
+   * Paged Mango `find` using PouchDB's bookmark. Used where `allDocs` cannot
+   * provide the ordering or filter (for example records of one patient sorted
+   * by `createdAt`, or patient name search).
+   */
+  async findDocumentsPage<T extends BaseDocument>(
+    selector: any,
+    options?: {
+      limit?: number;
+      bookmark?: string | null;
+      sort?: any[];
+      useIndex?: string | string[];
+    }
+  ): Promise<{
+    docs: T[];
+    bookmark: string | null;
+    hasMore: boolean;
+  }> {
+    if (!this.db) {
+      throw new Error('Database not initialized');
+    }
+
+    const limit = Math.max(1, options?.limit ?? 20);
+    const query: any = { selector, limit };
+    if (options?.bookmark) {
+      query.bookmark = options.bookmark;
+    }
+    if (options?.sort) {
+      query.sort = options.sort;
+    }
+    if (options?.useIndex) {
+      query.use_index = options.useIndex;
+    }
+
+    const result = await this.db.find(query);
+    const docs = result.docs as T[];
+
+    return {
+      docs,
+      bookmark: (result as any).bookmark ?? null,
+      // A full page may still be the last one; the next call simply returns
+      // an empty page. This avoids over-fetching and keeps bookmarks correct.
+      hasMore: docs.length === limit,
+    };
+  }
+
+  /**
+   * Adds `searchName` to patient documents written before PROMPT 5. Runs once
+   * per database, guarded by a marker document, and pages through `allDocs` so
+   * memory stays bounded even with thousands of patients.
+   */
+  private async backfillPatientSearchNames(): Promise<void> {
+    if (!this.db) return;
+
+    const markerId = 'meta_patient_search_backfill_v1';
+    const marker = await this.getDocument<BaseDocument>(markerId);
+    if (marker) return;
+
+    let startAfterId: string | null = null;
+    for (;;) {
+      const page: {
+        docs: PatientDocument[];
+        lastId: string | null;
+        hasMore: boolean;
+      } = await this.getAllDocsPage<PatientDocument>({
+        prefix: 'patient_',
+        limit: 200,
+        startAfterId,
+      });
+
+      for (const patient of page.docs) {
+        if (patient.searchName) continue;
+        const searchName = buildPatientSearchName(patient);
+        await this.db.put({ ...patient, searchName });
+      }
+
+      if (!page.hasMore || !page.lastId) break;
+      startAfterId = page.lastId;
+    }
+
+    await this.db.put({
+      _id: markerId,
+      type: 'meta',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
+
   // User-specific operations
   async getDeviceUser(): Promise<BaseDocument | null> {
     if (!this.db) {
@@ -366,8 +548,8 @@ export class DatabaseService {
       throw new Error('Database not initialized');
     }
 
-    const contentHash = await this.immutableService.generateContentHash(baseDocument);
-    const documentId = this.immutableService.generateDocumentId(baseDocument.type, contentHash);
+    const contentHash = await generateContentHash(baseDocument);
+    const documentId = generateDocumentId(baseDocument.type, contentHash);
     
     // Check if record with same content already exists
     const existingDoc = await this.getDocument<T>(documentId);
@@ -375,8 +557,21 @@ export class DatabaseService {
       return existingDoc;
     }
 
+    // Never carry over the previous revision or timestamps: immutable versions
+    // get a new _id, and PouchDB rejects a put whose _rev belongs to another
+    // document. Keeping them here caused updateRecord() to fail with 409.
+    const {
+      _id: _ignoredId,
+      _rev: _ignoredRev,
+      createdAt: _ignoredCreatedAt,
+      updatedAt: _ignoredUpdatedAt,
+      contentHash: _ignoredContentHash,
+      parentHash: _ignoredParentHash,
+      ...cleanDocument
+    } = baseDocument as any;
+
     const docToSave = {
-      ...baseDocument,
+      ...cleanDocument,
       _id: documentId,
       contentHash,
       parentHash,
@@ -389,15 +584,16 @@ export class DatabaseService {
   }
 
   // Sync operations
+  // PROMPT 5: no continuous/live replication. A sync is a single, awaited
+  // round trip so it cannot keep running in the background every second.
   async syncWithRemote(remoteUrl: string, options?: PouchDB.Replication.SyncOptions): Promise<void> {
     if (!this.db) {
       throw new Error('Database not initialized');
     }
 
     await this.db.sync(remoteUrl, {
-      live: true,
-      retry: true,
       ...options,
+      live: false,
     });
   }
 
@@ -495,8 +691,9 @@ export class DatabaseService {
   getDatabase(): PouchDB.Database | null {
     return this.db;
   }
-
-  getPouchService(): DatabaseService {
-    return this;
-  }
 }
+
+// The single storage implementation lives in this module and is exported under
+// the historical `PouchDatabaseService` alias so existing imports keep working.
+export { DatabaseService as PouchDatabaseService };
+export default DatabaseService;

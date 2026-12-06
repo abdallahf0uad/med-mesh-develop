@@ -2,10 +2,12 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNearbyConnection } from '../context/NearbyConnectionContext';
+import { useAuth } from '../src/context/AuthContext';
 import PasswordPrompt from './PasswordPrompt';
 
 export default function GlobalHeader() {
   const router = useRouter();
+  const { confirmPassword } = useAuth();
   const { connectionStatus, disconnect, sendTestMessage, connectedPeer } = useNearbyConnection();
   const [promptVisible, setPromptVisible] = useState(false);
   const animatedValue = useRef(new Animated.Value(0)).current;
@@ -33,9 +35,17 @@ export default function GlobalHeader() {
     setPromptVisible(true);
   };
 
-  const handlePasswordSubmit = () => {
+  const handlePasswordSubmit = async (password: string): Promise<string | null> => {
+    // Syncing moves medical data between devices, so it needs the account
+    // password rather than a simple confirmation tap.
+    const error = await confirmPassword(password);
+    if (error) {
+      return error;
+    }
+
     setPromptVisible(false);
     router.push('/sync');
+    return null;
   };
 
   const connectionText =
@@ -94,9 +104,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 10,
-    backgroundColor: '#f8f8f8',
+    backgroundColor: '#F3F9F9',
     borderBottomWidth: 1,
-    borderBottomColor: '#ddd',
+    borderBottomColor: '#D6E6E8',
   },
   connectionStatusContainer: {
     flex: 1,
@@ -112,19 +122,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   syncButton: {
-    backgroundColor: '#28a745',
+    backgroundColor: '#16A085',
     padding: 10,
     borderRadius: 5,
     marginLeft: 10,
   },
   disconnectButton: {
-    backgroundColor: '#dc3545',
+    backgroundColor: '#D64545',
     padding: 10,
     borderRadius: 5,
     marginLeft: 10,
   },
   connectButton: {
-    backgroundColor: '#007BFF',
+    backgroundColor: '#0F8B8D',
     padding: 10,
     borderRadius: 5,
   },

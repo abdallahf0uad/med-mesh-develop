@@ -3,6 +3,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
 } from 'react';
 import { Alert, Platform } from 'react-native';
@@ -29,8 +30,13 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       nearbyPeers,
     } = useNearbyConnection();
     const [connectedPeerId, setConnectedPeerId] = useState<string | null>(null);
+    const nearbyPeersRef = useRef(nearbyPeers);
 
-    const requestPermissions = async () => {
+    useEffect(() => {
+      nearbyPeersRef.current = nearbyPeers;
+    }, [nearbyPeers]);
+
+    const requestPermissions = async (): Promise<boolean> => {
       console.log('Requesting permissions...');
       const permissions =
         Platform.OS === 'ios'
@@ -46,25 +52,39 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
 
       const statuses = await checkMultiple(permissions);
       console.log('Permission statuses:', statuses);
-      const needsRequest = Object.values(statuses).some(
-        (status) => status !== RESULTS.GRANTED
-      );
 
-      if (needsRequest) {
-        console.log('Requesting necessary permissions...');
-        await requestMultiple(permissions);
+      const isGranted = (status: string) => status === RESULTS.GRANTED;
+
+      if (Object.values(statuses).every(isGranted)) {
+        return true;
       }
+
+      console.log('Requesting necessary permissions...');
+      const results = await requestMultiple(permissions);
+      return Object.values(results).every(isGranted);
     };
 
     useEffect(() => {
-      requestPermissions();
-
       let stopOperation: (() => void) | undefined;
 
       const listeners: (() => void)[] = []; // Array to hold unsubscribe functions
 
       const startOperation = async () => {
         try {
+          // Permissions must be granted *before* advertising starts, otherwise
+          // the native module fails with a permission error on first launch.
+          const granted = await requestPermissions();
+
+          if (!granted) {
+            // Normal on emulators and on devices without Bluetooth: nearby sync
+            // simply stays off instead of crashing the screen.
+            console.warn(
+              'Nearby sync is off: Bluetooth permissions were not granted.'
+            );
+            setConnectionStatus('disconnected');
+            return;
+          }
+
           await NearbyConnections.startAdvertise('Peer-Device');
           await NearbyConnections.startDiscovery('Peer-Device');
           console.log('Advertising and discovering as Peer-Device');
@@ -74,7 +94,9 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
             NearbyConnections.stopDiscovery();
           };
         } catch (error) {
-          console.error('Failed to start advertising/discovery:', error);
+          // Unavailable hardware (emulator, disabled radio) is not a crash.
+          console.warn('Nearby sync unavailable:', error);
+          setConnectionStatus('disconnected');
         }
       };
 
@@ -120,8 +142,11 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       listeners.push(
         NearbyConnections.onPeerFound(({ peerId, name }) => {
           console.log(`Found peer: ${name} (${peerId})`);
-          if (!nearbyPeers.some((p) => p.peerId === peerId)) {
-            setNearbyPeers([...nearbyPeers, { peerId, name }]);
+          const current = nearbyPeersRef.current;
+          if (!current.some((p) => p.peerId === peerId)) {
+            const next = [...current, { peerId, name }];
+            nearbyPeersRef.current = next;
+            setNearbyPeers(next);
           }
         })
       );
@@ -129,7 +154,9 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       listeners.push(
         NearbyConnections.onPeerLost(({ peerId }) => {
           console.log(`Lost peer: ${peerId}`);
-          setNearbyPeers(nearbyPeers.filter((p) => p.peerId !== peerId));
+          const next = nearbyPeersRef.current.filter((p) => p.peerId !== peerId);
+          nearbyPeersRef.current = next;
+          setNearbyPeers(next);
         })
       );
 
@@ -138,7 +165,9 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
         stopOperation?.(); // Stop advertising/discovery
         listeners.forEach((unsubscribe) => unsubscribe()); // Unsubscribe all listeners
       };
-    }, [setConnectionStatus, setNearbyPeers, setConnectedPeer, nearbyPeers]);
+      // Peer updates use functional setters, so discovery is NOT restarted every
+      // time a peer is found or lost.
+    }, [setConnectionStatus, setNearbyPeers, setConnectedPeer]);
 
     const connectToPeer = async (peerId: string) => {
       try {

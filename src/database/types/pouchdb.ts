@@ -51,6 +51,28 @@ export interface PatientDocument extends BaseDocument {
   };
   recordCount: number;
   lastRecordDate?: Date;
+  /**
+   * Normalised "first middle last" text used by the index-backed patient
+   * search. Optional so documents written before PROMPT 5 still load; they are
+   * backfilled once by DatabaseService.initialize().
+   */
+  searchName?: string;
+}
+
+/** Options accepted by every paged repository read. */
+export interface PageOptions {
+  /** Maximum number of documents to return. Defaults to 20. */
+  limit?: number;
+  /** Opaque cursor returned by the previous page (`nextCursor`). */
+  cursor?: string | null;
+}
+
+/** A single page of documents plus the cursor for the next page. */
+export interface PagedResult<T> {
+  items: T[];
+  /** Pass as `cursor` to fetch the next page, or null when exhausted. */
+  nextCursor: string | null;
+  hasMore: boolean;
 }
 
 // Medical Record document with immutable content
@@ -109,6 +131,12 @@ export const DATABASE_INDEXES: DatabaseIndex[] = [
     index: { fields: ['type', 'firstName', 'lastName', 'createdAt'] }
   },
   {
+    // Prefix search over the normalised full name.
+    ddoc: 'patients',
+    name: 'patient-search-index',
+    index: { fields: ['type', 'searchName'] }
+  },
+  {
     ddoc: 'medical-records',
     name: 'record-patient-index',
     index: { fields: ['type', 'patientId', 'createdAt'] }
@@ -132,43 +160,21 @@ export const DATABASE_INDEXES: DatabaseIndex[] = [
     ddoc: 'medical-records',
     name: 'record-created-at-index',
     index: { fields: ['type', 'createdAt'] }
+  },
+  {
+    // Status-filtered, newest-first pages for a single patient.
+    ddoc: 'medical-records',
+    name: 'record-patient-status-index',
+    index: { fields: ['type', 'patientId', 'syncStatus', 'createdAt'] }
   }
 ];
 
-// Content hash utility functions
-export async function generateContentHash(content: any): Promise<string> {
-  const contentString = JSON.stringify(content);
-
-  // Use Web Crypto API in browser environment
-  if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(contentString);
-    const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  // Fallback to simple hash if crypto is not available
-  let hash = 0;
-  for (let i = 0; i < contentString.length; i++) {
-    const char = contentString.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash; // Convert to 32-bit integer
-  }
-  return Math.abs(hash).toString(16);
-}
-
-export function generateDocumentId(type: string, hash?: string): string {
-  if (hash) {
-    return `${type}_${hash}`;
-  }
-  // Fallback for environments where crypto.randomUUID is not available
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return `${type}_${crypto.randomUUID()}`;
-  }
-  // Alternative fallback using Math.random() for older environments
-  return `${type}_${Math.random().toString(36).substring(2, 15)}_${Date.now().toString(36)}`;
-}
+// Content hash utilities.
+// The single source of truth lives in `src/utils/contentHash.ts` (SHA-256 with
+// canonical serialisation, fail-closed). It is re-exported here so existing
+// imports keep resolving, while the codebase contains exactly one hash
+// implementation.
+export { generateContentHash, generateDocumentId } from '../../utils/contentHash';
 
 // Repository interfaces adapted for PouchDB
 export interface UserRepository {

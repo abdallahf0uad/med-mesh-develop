@@ -1,5 +1,5 @@
 // Simple test script to verify database functionality
-import { DatabaseService } from './src/database/services/DatabaseService.js';
+import { DatabaseService } from './src/database/services/PouchDatabaseService.js';
 import { PouchUserRepository } from './src/database/repositories/PouchPatientRepository.js';
 import { PouchPatientRepository } from './src/database/repositories/PouchPatientRepository.js';
 import { PouchMedicalRecordRepository } from './src/database/repositories/PouchMedicalRecordRepository.js';

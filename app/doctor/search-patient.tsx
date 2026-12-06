@@ -1,76 +1,156 @@
+import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
-import React, { useState, useEffect } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, Platform, StyleSheet, Text, TextInput, View, ActivityIndicator } from 'react-native';
 import { useDatabase } from '../../src/hooks/useDatabase';
 import { PatientDocument } from '../../src/database/types/pouchdb';
 import { formatFullName } from '../../src/utils/nameUtils';
+import { PatientListItem } from '../../src/components/list-items/PatientListItem';
+
+const PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 300;
 
 export default function SearchPatient() {
   const router = useRouter();
   const { repositories } = useDatabase();
   const [searchQuery, setSearchQuery] = useState('');
-  const [allPatients, setAllPatients] = useState<PatientDocument[]>([]);
-  const [filteredPatients, setFilteredPatients] = useState<PatientDocument[]>([]);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [patients, setPatients] = useState<PatientDocument[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
   const [totalPatientCount, setTotalPatientCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  // Load patients from database on component mount and when repositories become available
+  const requestIdRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+
+  // Debounce the text input so a keystroke does not fire a database query.
   useEffect(() => {
-    loadPatients();
-    loadPatientCount();
+    const timer = setTimeout(
+      () => setDebouncedQuery(searchQuery.trim()),
+      SEARCH_DEBOUNCE_MS
+    );
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const loadFirstPage = useCallback(
+    async (query: string) => {
+      if (!repositories?.patient) return;
+
+      const requestId = ++requestIdRef.current;
+      setIsLoading(true);
+      try {
+        const page = query
+          ? await repositories.patient.searchPatientsPage(query, { limit: PAGE_SIZE })
+          : await repositories.patient.getPatientsPage({ limit: PAGE_SIZE });
+
+        if (requestId !== requestIdRef.current) return;
+        setPatients(page.items);
+        setNextCursor(page.nextCursor);
+        setHasMore(page.hasMore && !!page.nextCursor);
+      } catch (error) {
+        if (requestId !== requestIdRef.current) return;
+        console.error('Error loading patients:', error);
+        setPatients([]);
+        setNextCursor(null);
+        setHasMore(false);
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [repositories]
+  );
+
+  useEffect(() => {
+    loadFirstPage(debouncedQuery);
+  }, [debouncedQuery, loadFirstPage]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!repositories?.patient) return;
+
+    repositories.patient
+      .getPatientCount()
+      .then((count) => {
+        if (!cancelled) setTotalPatientCount(count);
+      })
+      .catch(() => {
+        if (!cancelled) setTotalPatientCount(0);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [repositories]);
 
-  const loadPatients = async () => {
-    try {
-      if (!repositories?.patient) {
-        throw new Error('Patient repository not available');
-      }
-      const patients = (await repositories.patient.getAllPatients()) as unknown as PatientDocument[];
-      setAllPatients(patients);
-      setFilteredPatients(patients);
-    } catch (error) {
-      console.error('Error loading patients:', error);
-      // Keep empty state if there's an error
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const loadPatientCount = async () => {
-    try {
-      if (!repositories?.patient) {
-        throw new Error('Patient repository not available');
-      }
-      const count = await repositories.patient.getPatientCount();
-      setTotalPatientCount(count);
-    } catch (error) {
-      console.error('Error loading patient count:', error);
-      // Set to 0 if there's an error
-      setTotalPatientCount(0);
-    }
-  };
-
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-
-    if (!query.trim()) {
-      setFilteredPatients(allPatients);
+  const loadMore = useCallback(async () => {
+    if (
+      !repositories?.patient ||
+      !hasMore ||
+      !nextCursor ||
+      isLoading ||
+      loadingMoreRef.current
+    ) {
       return;
     }
 
-    const filtered = allPatients.filter((patient) => {
-      const fullName = formatFullName(patient).toLowerCase();
-      const searchLower = query.toLowerCase();
-      return fullName.includes(searchLower);
-    });
+    loadingMoreRef.current = true;
+    setIsLoadingMore(true);
+    const requestId = requestIdRef.current;
 
-    setFilteredPatients(filtered);
-  };
+    try {
+      const page = debouncedQuery
+        ? await repositories.patient.searchPatientsPage(debouncedQuery, {
+            limit: PAGE_SIZE,
+            cursor: nextCursor,
+          })
+        : await repositories.patient.getPatientsPage({
+            limit: PAGE_SIZE,
+            cursor: nextCursor,
+          });
 
-  const handlePatientClick = (patient: PatientDocument) => {
-    const fullName = formatFullName(patient);
-    router.push(`/doctor/patient-details?id=${patient._id}&name=${encodeURIComponent(fullName)}`);
-  };
+      if (requestId !== requestIdRef.current) return;
+
+      setPatients((previous) => {
+        const seen = new Set(previous.map((patient) => patient._id));
+        const additions = page.items.filter((patient) => !seen.has(patient._id));
+        return [...previous, ...additions];
+      });
+      setNextCursor(page.nextCursor);
+      setHasMore(page.hasMore && !!page.nextCursor);
+    } catch (error) {
+      if (requestId === requestIdRef.current) {
+        console.error('Error loading more patients:', error);
+        setHasMore(false);
+      }
+    } finally {
+      loadingMoreRef.current = false;
+      setIsLoadingMore(false);
+    }
+  }, [repositories, debouncedQuery, nextCursor, hasMore, isLoading]);
+
+  const handlePatientClick = useCallback(
+    (id: string, name: string) => {
+      router.push(`/doctor/patient-details?id=${id}&name=${encodeURIComponent(name)}`);
+    },
+    [router]
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: PatientDocument }) => (
+      <PatientListItem
+        id={item._id}
+        name={formatFullName(item)}
+        onPress={handlePatientClick}
+      />
+    ),
+    [handlePatientClick]
+  );
+
+  const keyExtractor = useCallback((item: PatientDocument) => item._id, []);
 
   const handleBack = () => {
     router.back();
@@ -96,12 +176,12 @@ export default function SearchPatient() {
             style={styles.searchInput}
             placeholder="Enter patient name..."
             value={searchQuery}
-            onChangeText={handleSearch}
+            onChangeText={setSearchQuery}
             autoCapitalize="words"
             autoCorrect={false}
           />
           <Text style={styles.resultCount}>
-            {filteredPatients.length} of {totalPatientCount} patient{totalPatientCount !== 1 ? 's' : ''} found
+            {patients.length}{hasMore ? '+' : ''} of {totalPatientCount} patient{totalPatientCount !== 1 ? 's' : ''} found
           </Text>
         </View>
       </View>
@@ -110,30 +190,27 @@ export default function SearchPatient() {
       <View style={styles.listContainer}>
         {isLoading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#3b82f6" />
+            <ActivityIndicator size="large" color="#0F8B8D" />
             <Text style={styles.loadingText}>Loading patients...</Text>
           </View>
         ) : (
           <FlatList
-            data={filteredPatients}
-            keyExtractor={(item) => item._id}
+            data={patients}
+            keyExtractor={keyExtractor}
+            renderItem={renderItem}
             showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.patientCard}
-                onPress={() => handlePatientClick(item)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.patientIndicator} />
-                <View style={styles.patientContent}>
-                  <Text style={styles.patientName}>{formatFullName(item)}</Text>
-                  <Text style={styles.patientId}>Patient ID: {item._id}</Text>
-                </View>
-                <View style={styles.patientArrow}>
-                  <Text style={styles.arrowText}>→</Text>
-                </View>
-              </TouchableOpacity>
-            )}
+            initialNumToRender={10}
+            windowSize={7}
+            maxToRenderPerBatch={10}
+            removeClippedSubviews={Platform.OS === 'android'}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.5}
+            keyboardShouldPersistTaps="handled"
+            ListFooterComponent={
+              isLoadingMore ? (
+                <ActivityIndicator style={styles.footerLoader} color="#0F8B8D" />
+              ) : null
+            }
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
                 <Text style={styles.emptyText}>No patients found</Text>
@@ -150,15 +227,15 @@ export default function SearchPatient() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
     paddingVertical: 32,
     paddingHorizontal: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    shadowColor: '#000000',
+    borderBottomColor: '#D6E6E8',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -173,14 +250,14 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   searchSection: {
@@ -192,7 +269,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: 16,
     padding: 20,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -201,25 +278,25 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   searchLabel: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 12,
   },
   searchInput: {
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
     backgroundColor: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
-    color: '#1e293b',
-    shadowColor: '#000000',
+    fontFamily: Fonts.system,
+    color: '#12343B',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 1,
@@ -230,8 +307,8 @@ const styles = StyleSheet.create({
   },
   resultCount: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginTop: 12,
     textAlign: 'center',
   },
@@ -246,7 +323,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -255,13 +332,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   patientIndicator: {
     width: 4,
     height: 40,
     borderRadius: 2,
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     marginRight: 16,
   },
   patientContent: {
@@ -270,14 +347,14 @@ const styles = StyleSheet.create({
   patientName: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   patientId: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   patientArrow: {
     width: 24,
@@ -287,7 +364,7 @@ const styles = StyleSheet.create({
   },
   arrowText: {
     fontSize: 16,
-    color: '#64748b',
+    color: '#5A7378',
     fontWeight: 'bold',
   },
   emptyContainer: {
@@ -297,14 +374,14 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#94a3b8',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   loadingContainer: {
@@ -315,9 +392,12 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginTop: 16,
     textAlign: 'center',
+  },
+  footerLoader: {
+    paddingVertical: 16,
   },
 });
