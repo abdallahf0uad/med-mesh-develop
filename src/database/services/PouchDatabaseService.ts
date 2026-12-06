@@ -253,6 +253,9 @@ export class DatabaseService {
         await this.db.createIndex({
           index: indexDef.index,
           name: indexDef.name,
+          // Without an explicit ddoc PouchDB invents one, so `use_index`
+          // lookups (e.g. ['medical-records', 'record-patient-index']) miss.
+          ddoc: indexDef.ddoc,
         });
       } catch (error) {
         console.warn(`Failed to create index ${indexDef.name}:`, error);

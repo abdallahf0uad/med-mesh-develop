@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
     "test": "jest --passWithNoTests=false",
-    "test:ci": "jest --ci --coverage",
+    "test:ci": "jest --ci --coverage --runInBand",
     "test:unit": "node tests/test-runner.js unit && node tests/unit/recordCrypto.test.js && node tests/unit/validation.test.js && node tests/unit/dates.test.js && node tests/unit/contentHash.test.js && node tests/unit/paging.test.js",
     "test:crypto": "node tests/unit/recordCrypto.test.js",
     "test:validation": "node tests/test-runner.js validation",

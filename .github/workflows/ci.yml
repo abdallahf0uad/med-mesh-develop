@@ -37,7 +37,7 @@ jobs:
         run: npm run lint
 
       - name: Test
-        run: npm test -- --ci --coverage
+        run: npm run test:ci
 
       - name: Web export smoke build
         run: npx expo export --platform web

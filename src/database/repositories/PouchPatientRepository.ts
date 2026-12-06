@@ -9,6 +9,7 @@ import {
   buildPatientSearchName,
   normalizeSearchText,
 } from '../../utils/patientSearch';
+import { toIsoDateString } from '../../utils/dates';
 
 export class PouchPatientRepository {
   private storage: StorageService;
@@ -137,11 +138,20 @@ export class PouchPatientRepository {
     try {
       const storage = this.storage;
 
+      // Store a date-only ISO string: a raw Date serialises with a UTC
+      // offset and can shift the calendar day when read back on a device.
+      const normalisedPatientData = patientData.dateOfBirth
+        ? {
+            ...patientData,
+            dateOfBirth: toIsoDateString(patientData.dateOfBirth) as any,
+          }
+        : patientData;
+
       return await storage.createDocument({
         type: 'patient',
         recordCount: 0,
-        ...patientData,
-        searchName: buildPatientSearchName(patientData),
+        ...normalisedPatientData,
+        searchName: buildPatientSearchName(normalisedPatientData),
       });
     } catch (error) {
       console.error('Failed to create patient:', error);
