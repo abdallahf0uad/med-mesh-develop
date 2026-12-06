@@ -1,92 +1,185 @@
 import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
-import React, { useState, useEffect } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View, ActivityIndicator } from 'react-native';
-import { PouchMedicalRecordRepository, PouchUserRepository } from '../../src/database/repositories';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Platform, StyleSheet, Text, TouchableOpacity, View, ActivityIndicator } from 'react-native';
+import { useDatabase } from '../../src/hooks/useDatabase';
 import { MedicalRecordDocument, UserDocument } from '../../src/database/types/pouchdb';
+import { formatDateTime } from '../../src/utils/dates';
+import { MedicalRecordListItem } from '../../src/components/list-items/MedicalRecordListItem';
+
+const PAGE_SIZE = 20;
 
 export default function MedicalRecordsScreen() {
   const router = useRouter();
-  const [searchText, setSearchText] = useState('');
+  const { repositories } = useDatabase();
+  const [searchText] = useState('');
   const [showFilterMenu, setShowFilterMenu] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'synced' | 'local'>('all');
   const [sortBy, setSortBy] = useState<'date' | 'title'>('date');
-  const [showSearchModal, setShowSearchModal] = useState(false);
+  const [, setShowSearchModal] = useState(false);
 
   // Database state
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecordDocument[]>([]);
   const [userData, setUserData] = useState<UserDocument | null>(null);
+  const [patientId, setPatientId] = useState<string | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  // Load medical records on component mount
+  const requestIdRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+
+  // Resolve the local patient user once, then page through their records.
   useEffect(() => {
-    loadMedicalRecords();
-  }, []);
+    let cancelled = false;
+    if (!repositories?.user) return;
 
-  const loadMedicalRecords = async () => {
-    try {
-      const medicalRecordRepo = new PouchMedicalRecordRepository();
-      const userRepo = new PouchUserRepository();
-
-      // Get current patient user
-      const users = await userRepo.getAllUsers();
-      const patientUser = users.find(user => user.role === 'patient');
-
-      if (patientUser) {
+    repositories.user
+      .getAllUsers()
+      .then((users) => {
+        if (cancelled) return;
+        const patientUser = users.find((user) => user.role === 'patient') ?? null;
         setUserData(patientUser);
+        setPatientId(patientUser?._id ?? null);
+        if (!patientUser) {
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error('Error loading patient user:', error);
+        setUserData(null);
+        setPatientId(null);
+        setLoading(false);
+      });
 
-        // Get medical records for this patient
-        const records = await medicalRecordRepo.getRecordsByPatient(patientUser._id);
-        setMedicalRecords(records);
-      } else {
-        console.warn('No patient user found');
+    return () => {
+      cancelled = true;
+    };
+  }, [repositories]);
+
+  const loadFirstPage = useCallback(
+    async (id: string, status: 'all' | 'synced' | 'local') => {
+      if (!repositories?.medicalRecord) return;
+
+      const requestId = ++requestIdRef.current;
+      setLoading(true);
+      try {
+        const page = await repositories.medicalRecord.getRecordsByPatientPage(id, {
+          limit: PAGE_SIZE,
+          status,
+        });
+
+        if (requestId !== requestIdRef.current) return;
+        setMedicalRecords(page.items);
+        setNextCursor(page.nextCursor);
+        setHasMore(page.hasMore && !!page.nextCursor);
+      } catch (error) {
+        if (requestId !== requestIdRef.current) return;
+        console.error('Error loading medical records:', error);
         setMedicalRecords([]);
+        setNextCursor(null);
+        setHasMore(false);
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setLoading(false);
+        }
       }
-    } catch (error) {
-      console.error('Error loading medical records:', error);
-      setMedicalRecords([]);
-    } finally {
-      setLoading(false);
+    },
+    [repositories]
+  );
+
+  useEffect(() => {
+    if (!patientId) return;
+    loadFirstPage(patientId, selectedFilter);
+  }, [patientId, selectedFilter, loadFirstPage]);
+
+  const loadMore = useCallback(async () => {
+    if (
+      !repositories?.medicalRecord ||
+      !patientId ||
+      !hasMore ||
+      !nextCursor ||
+      loading ||
+      loadingMoreRef.current
+    ) {
+      return;
     }
-  };
 
-  const getFilteredAndSortedRecords = () => {
-    let filtered = medicalRecords;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    const requestId = requestIdRef.current;
 
-    // Apply text search filter
+    try {
+      const page = await repositories.medicalRecord.getRecordsByPatientPage(patientId, {
+        limit: PAGE_SIZE,
+        status: selectedFilter,
+        cursor: nextCursor,
+      });
+
+      if (requestId !== requestIdRef.current) return;
+
+      setMedicalRecords((previous) => {
+        const seen = new Set(previous.map((record) => record._id));
+        const additions = page.items.filter((record) => !seen.has(record._id));
+        return [...previous, ...additions];
+      });
+      setNextCursor(page.nextCursor);
+      setHasMore(page.hasMore && !!page.nextCursor);
+    } catch (error) {
+      if (requestId === requestIdRef.current) {
+        console.error('Error loading more medical records:', error);
+        setHasMore(false);
+      }
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [repositories, patientId, selectedFilter, nextCursor, hasMore, loading]);
+
+  // Derived list: only the pages already loaded are filtered/sorted in memory.
+  const filteredRecords = useMemo(() => {
+    let list = medicalRecords;
+
     if (searchText.trim()) {
       const searchLower = searchText.toLowerCase();
-      filtered = filtered.filter(record =>
-        record.title.toLowerCase().includes(searchLower) ||
-        record.content.toLowerCase().includes(searchLower)
+      list = list.filter(
+        (record) =>
+          record.title.toLowerCase().includes(searchLower) ||
+          record.content.toLowerCase().includes(searchLower)
       );
     }
 
-    // Apply status filter
-    if (selectedFilter !== 'all') {
-      filtered = filtered.filter(record => {
-        const isSynced = record.syncStatus === 'synced';
-        return selectedFilter === 'synced' ? isSynced : !isSynced;
-      });
+    if (sortBy === 'title') {
+      list = [...list].sort((a, b) => a.title.localeCompare(b.title));
     }
 
-    // Sort records
-    const sorted = [...filtered].sort((a, b) => {
-      if (sortBy === 'date') {
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      } else {
-        return a.title.localeCompare(b.title);
-      }
-    });
+    return list;
+  }, [medicalRecords, searchText, sortBy]);
 
-    return sorted;
-  };
+  const handleRecordPress = useCallback(
+    (recordId: string) => {
+      router.push(`/patient/record-detail?id=${recordId}`);
+    },
+    [router]
+  );
 
-  const filteredRecords = getFilteredAndSortedRecords();
+  const renderRecord = useCallback(
+    ({ item }: { item: MedicalRecordDocument }) => (
+      <MedicalRecordListItem
+        id={item._id}
+        title={item.title}
+        preview={item.content}
+        synced={item.syncStatus === 'synced'}
+        dateLabel={formatDateTime(item.createdAt)}
+        onPress={handleRecordPress}
+      />
+    ),
+    [handleRecordPress]
+  );
 
-  const handleRecordPress = (recordId: string) => {
-    router.push(`/patient/record-detail?id=${recordId}`);
-  };
+  const keyExtractor = useCallback((item: MedicalRecordDocument) => item._id, []);
 
   const handleFilterSelect = (filter: 'all' | 'synced' | 'local') => {
     setSelectedFilter(filter);
@@ -97,36 +190,6 @@ export default function MedicalRecordsScreen() {
     setSortBy(sort);
     setShowFilterMenu(false);
   };
-
-  const renderRecord = ({ item }: { item: MedicalRecordDocument }) => (
-    <TouchableOpacity
-      style={styles.recordCard}
-      onPress={() => handleRecordPress(item._id)}
-      activeOpacity={0.7}
-    >
-      <View style={styles.recordHeader}>
-        <Text style={styles.recordTitle}>{item.title}</Text>
-        <View style={[
-          styles.syncBadge,
-          item.syncStatus === 'synced' ? styles.syncedBadge : styles.localBadge
-        ]}>
-          <Text style={[
-            styles.syncBadgeText,
-            item.syncStatus === 'synced' ? styles.syncedText : styles.localText
-          ]}>
-            {item.syncStatus === 'synced' ? '✓✓ Synced' : '✓ Local'}
-          </Text>
-        </View>
-      </View>
-      <Text style={styles.recordPreview}>{item.content}</Text>
-      <View style={styles.recordFooter}>
-        <Text style={styles.recordDate}>
-          {new Date(item.createdAt).toLocaleDateString()} at {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </Text>
-        <Text style={styles.recordArrow}>→</Text>
-      </View>
-    </TouchableOpacity>
-  );
 
   const getFullName = (user: UserDocument | null) => {
     if (!user) return 'Unknown Patient';
@@ -233,7 +296,7 @@ export default function MedicalRecordsScreen() {
       {/* Records Section */}
       <View style={styles.recordsSection}>
         <Text style={styles.sectionTitle}>
-          Medical Records ({loading ? '...' : filteredRecords.length})
+          Medical Records ({loading ? '...' : `${filteredRecords.length}${hasMore ? '+' : ''}`})
         </Text>
       </View>
 
@@ -247,9 +310,20 @@ export default function MedicalRecordsScreen() {
         <FlatList
           data={filteredRecords}
           renderItem={renderRecord}
-          keyExtractor={(item) => item._id}
+          keyExtractor={keyExtractor}
           contentContainerStyle={styles.recordsList}
           showsVerticalScrollIndicator={false}
+          initialNumToRender={10}
+          windowSize={7}
+          maxToRenderPerBatch={10}
+          removeClippedSubviews={Platform.OS === 'android'}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator style={styles.footerLoader} color="#0F8B8D" />
+            ) : null
+          }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyText}>No medical records found</Text>
@@ -500,5 +574,8 @@ const styles = StyleSheet.create({
     color: '#5A7378',
     fontFamily: Fonts.system,
     textAlign: 'center',
+  },
+  footerLoader: {
+    paddingVertical: 16,
   },
 });

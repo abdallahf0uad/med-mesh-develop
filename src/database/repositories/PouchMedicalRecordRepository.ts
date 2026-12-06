@@ -1,5 +1,10 @@
 import { StorageService } from '../services/StorageService';
-import { MedicalRecordDocument, MedicalRecordRepository as MedicalRecordRepositoryInterface } from '../types/pouchdb';
+import {
+  MedicalRecordDocument,
+  MedicalRecordRepository as MedicalRecordRepositoryInterface,
+  PageOptions,
+  PagedResult,
+} from '../types/pouchdb';
 import { PouchPatientRepository } from './PouchPatientRepository';
 import { LocalTrashService } from '../services/LocalTrashService';
 
@@ -14,18 +19,12 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
     try {
       const storage = this.storage;
 
-      console.log('[DEBUG] Creating medical record with data:', JSON.stringify(recordData, null, 2));
-      console.log('[DEBUG] Patient ID from recordData:', recordData.patientId);
-
       // Create immutable record with content hash
       const record = await storage.createImmutableRecord<MedicalRecordDocument>({
         type: 'medical_record',
         ...recordData,
         syncStatus: recordData.syncStatus ?? 'local', // New records start as local
       });
-
-      console.log('[DEBUG] Record created successfully:', JSON.stringify(record, null, 2));
-      console.log('[DEBUG] Record patientId:', record.patientId);
 
       // Update patient record count
       await this.updatePatientRecordCount(recordData.patientId);
@@ -51,8 +50,6 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
     try {
       const storage = this.storage;
 
-      console.log('[DEBUG] getRecordsByPatient called with patientId:', patientId);
-
       const records = await storage.findDocuments<MedicalRecordDocument>(
         {
           type: 'medical_record',
@@ -60,13 +57,52 @@ export class PouchMedicalRecordRepository implements MedicalRecordRepositoryInte
         }
       );
 
-      console.log('[DEBUG] Found records:', records.length);
-      console.log('[DEBUG] Records:', JSON.stringify(records, null, 2));
-
       return records;
     } catch (error) {
       console.error('Failed to get patient medical records:', error);
       throw new Error('Failed to get patient medical records');
+    }
+  }
+
+  /**
+   * Newest-first page of a patient's records, optionally filtered by sync
+   * status. Uses the Mango bookmark so only one page is ever in memory.
+   */
+  async getRecordsByPatientPage(
+    patientId: string,
+    options: PageOptions & { status?: 'all' | 'synced' | 'local' } = {}
+  ): Promise<PagedResult<MedicalRecordDocument>> {
+    try {
+      const selector: any = {
+        type: 'medical_record',
+        patientId,
+      };
+      if (options.status && options.status !== 'all') {
+        selector.syncStatus = options.status;
+      }
+
+      const page = await this.storage.findDocumentsPage<MedicalRecordDocument>(
+        selector,
+        {
+          limit: options.limit ?? 20,
+          bookmark: options.cursor ?? null,
+          // Natural index order is createdAt ascending; screens reorder the
+          // loaded pages with useMemo (newest first by default).
+          useIndex:
+            options.status && options.status !== 'all'
+              ? ['medical-records', 'record-patient-status-index']
+              : ['medical-records', 'record-patient-index'],
+        }
+      );
+
+      return {
+        items: page.docs,
+        nextCursor: page.bookmark,
+        hasMore: page.hasMore && !!page.bookmark,
+      };
+    } catch (error) {
+      console.error('Failed to get patient records page:', error);
+      throw new Error('Failed to get patient records page');
     }
   }
 

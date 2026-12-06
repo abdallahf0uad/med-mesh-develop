@@ -1,7 +1,7 @@
 import { Fonts } from '../constants/Fonts';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Keyboard, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { parseDateInput } from '../src/utils/validation';
+import { formatDate, parseDateOfBirth } from '../src/utils/dates';
 
 const MONTH_NAMES = [
   'January',
@@ -24,7 +24,7 @@ type GridMode = 'days' | 'months' | 'years';
 
 interface DatePickerModalProps {
   visible: boolean;
-  /** Currently selected date in DD/MM/YYYY (or any format parseDateInput accepts). */
+  /** Currently selected date in DD/MM/YYYY (or any format parseDateOfBirth accepts). */
   value?: string;
   title?: string;
   minimumDate?: Date;
@@ -35,13 +35,6 @@ interface DatePickerModalProps {
 
 function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function formatDate(date: Date): string {
-  return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(
-    2,
-    '0'
-  )}/${date.getFullYear()}`;
 }
 
 function sameDay(a: Date | null, b: Date | null): boolean {
@@ -77,7 +70,7 @@ export default function DatePickerModal({
   onClose,
   onSelect,
 }: DatePickerModalProps) {
-  const initialDate = useMemo(() => parseDateInput(value ?? '') ?? new Date(), [value]);
+  const initialDate = useMemo(() => parseDateOfBirth(value ?? '') ?? new Date(), [value]);
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
   const [mode, setMode] = useState<GridMode>('days');
@@ -85,7 +78,7 @@ export default function DatePickerModal({
   // Re-centre the calendar on the current value each time it opens.
   useEffect(() => {
     if (!visible) return;
-    const next = parseDateInput(value ?? '') ?? new Date();
+    const next = parseDateOfBirth(value ?? '') ?? new Date();
     setViewYear(next.getFullYear());
     setViewMonth(next.getMonth());
     setMode('days');
@@ -94,7 +87,7 @@ export default function DatePickerModal({
 
   const min = startOfDay(minimumDate ?? new Date(1900, 0, 1)).getTime();
   const max = startOfDay(maximumDate ?? new Date()).getTime();
-  const selected = parseDateInput(value ?? '');
+  const selected = parseDateOfBirth(value ?? '');
   const today = startOfDay(new Date());
 
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();

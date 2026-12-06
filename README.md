@@ -32,6 +32,17 @@ make agent
 npm start
 ```
 
+## Run checks locally
+
+```bash
+npm run typecheck   # npx tsc --noEmit
+npm run lint        # npx expo lint
+npm test            # jest (auth, encryption, storage paging, dates/validation, sync, list screens)
+npx expo export --platform web   # web export smoke build
+```
+
+CI runs the same four commands on pushes to `main` and on every pull request.
+
 ## Development
 
 ### Agent Harness (systemd + nix)

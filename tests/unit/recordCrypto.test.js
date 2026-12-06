@@ -42,7 +42,10 @@ function hexKey(byte) {
 }
 
 const tests = [];
-const test = (name, fn) => tests.push({ name, fn });
+const isJest = typeof globalThis.test === 'function';
+const test = isJest
+  ? (name, fn) => globalThis.test(name, fn)
+  : (name, fn) => tests.push({ name, fn });
 
 test('encrypt/decrypt round trip restores the exact plaintext', () => {
   const key = hexKey('ab');
@@ -118,18 +121,20 @@ test('empty plaintext round trips', () => {
   assert.strictEqual(decryptString(encryptString('', key), key), '');
 });
 
-let failures = 0;
+if (!isJest) {
+  let failures = 0;
 
-for (const { name, fn } of tests) {
-  try {
-    fn();
-    console.log(`  PASS  ${name}`);
-  } catch (error) {
-    failures += 1;
-    console.error(`  FAIL  ${name}`);
-    console.error(`        ${error instanceof Error ? error.message : String(error)}`);
+  for (const { name, fn } of tests) {
+    try {
+      fn();
+      console.log(`  PASS  ${name}`);
+    } catch (error) {
+      failures += 1;
+      console.error(`  FAIL  ${name}`);
+      console.error(`        ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
-}
 
-console.log(`\nrecordCrypto: ${tests.length - failures}/${tests.length} passed`);
-process.exit(failures === 0 ? 0 : 1);
+  console.log(`\nrecordCrypto: ${tests.length - failures}/${tests.length} passed`);
+  process.exit(failures === 0 ? 0 : 1);
+}

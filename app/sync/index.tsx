@@ -1,31 +1,21 @@
 import { Fonts } from '../../constants/Fonts';
-import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import React from 'react';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useNearbyConnection } from '../../context/NearbyConnectionContext';
+
+// Fallback used on web, where the nearby-connection provider is not mounted.
+const useNearbyConnectionFallback = () => ({
+  nearbyPeers: [] as { peerId: string; name: string }[],
+  connectedPeer: null as { peerId: string; name: string } | null,
+  connectionStatus: 'disconnected',
+  connectToPeer: (_peerId: string) => {},
+  disconnect: () => {},
+});
+
+const useConnection = Platform.OS === 'web' ? useNearbyConnectionFallback : useNearbyConnection;
 
 export default function SyncScreen() {
-  const router = useRouter();
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
-
-  const handleConnect = () => {
-    setIsConnecting(true);
-    // Simulate connection process
-    setTimeout(() => {
-      setIsConnecting(false);
-      setIsConnected(true);
-      Alert.alert('Success', 'Connected to patient successfully!');
-    }, 2000);
-  };
-
-  const handleDisconnect = () => {
-    setIsConnected(false);
-    Alert.alert('Disconnected', 'Connection to patient ended.');
-  };
-
-  const handleSyncData = () => {
-    Alert.alert('Data Synced', 'Your medical records have been shared with the patient.');
-  };
+  const { nearbyPeers, connectedPeer, connectionStatus, connectToPeer, disconnect } = useConnection();
 
   return (
     <View style={styles.container}>
@@ -39,45 +29,62 @@ export default function SyncScreen() {
         {/* Status Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Connection Status</Text>
-          <View style={[styles.statusCard, { backgroundColor: isConnected ? '#16A085' : '#5A7378' }]}>
+          <View style={[styles.statusCard, { backgroundColor: connectedPeer ? '#16A085' : '#5A7378' }]}>
             <Text style={styles.statusText}>
-              {isConnected ? 'Connected to Patient' : 'Not Connected'}
+              {connectedPeer ? `Connected to ${connectedPeer.name}` : `Not Connected (${connectionStatus})`}
             </Text>
           </View>
         </View>
 
-        {/* Connection Section */}
+        {/* Nearby Devices Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Device Connection</Text>
+          <Text style={styles.sectionTitle}>Nearby Devices</Text>
           <Text style={styles.description}>
-            Connect securely with your patient to share medical records and receive updates.
+            Devices running MedMesh and discoverable over the local connection are listed here.
           </Text>
-          
-          {!isConnected ? (
-            <TouchableOpacity 
-              style={[styles.actionButton, styles.connectButton]}
-              onPress={handleConnect}
-              disabled={isConnecting}
-            >
-              <Text style={styles.actionButtonText}>
-                {isConnecting ? 'Connecting...' : 'Connect to Patient'}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.connectedActions}>
-              <TouchableOpacity 
-                style={[styles.actionButton, styles.syncButton]}
-                onPress={handleSyncData}
-              >
-                <Text style={styles.actionButtonText}>Sync Medical Data</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={[styles.actionButton, styles.disconnectButton]}
-                onPress={handleDisconnect}
-              >
+
+          {connectedPeer && (
+            <View style={styles.connectedRow}>
+              <View style={styles.peerInfo}>
+                <Text style={styles.peerName}>{connectedPeer.name}</Text>
+                <Text style={styles.peerId}>{connectedPeer.peerId}</Text>
+              </View>
+              <TouchableOpacity style={[styles.actionButton, styles.disconnectButton]} onPress={disconnect}>
                 <Text style={styles.actionButtonText}>Disconnect</Text>
               </TouchableOpacity>
+            </View>
+          )}
+
+          {nearbyPeers.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyTitle}>No nearby devices found</Text>
+              <Text style={styles.emptySubtitle}>
+                Open MedMesh on the other device, enable Bluetooth, and keep both devices close
+                together.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.peerList}>
+              {nearbyPeers.map((peer) => {
+                const isConnected = connectedPeer?.peerId === peer.peerId;
+                return (
+                  <View key={peer.peerId} style={styles.peerRow}>
+                    <View style={styles.peerInfo}>
+                      <Text style={styles.peerName}>{peer.name}</Text>
+                      <Text style={styles.peerId}>{peer.peerId}</Text>
+                    </View>
+                    <TouchableOpacity
+                      style={[styles.actionButton, isConnected ? styles.connectedButton : styles.connectButton]}
+                      onPress={() => connectToPeer(peer.peerId)}
+                      disabled={isConnected}
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isConnected ? 'Connected' : 'Connect'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
             </View>
           )}
         </View>
@@ -112,25 +119,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderBottomWidth: 1,
     borderBottomColor: '#D6E6E8',
-  },
-  backButton: {
-    backgroundColor: '#0F8B8D',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12,
-    shadowColor: '#0F8B8D',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  backButtonText: {
-    fontSize: 16,
-    color: '#ffffff',
-    fontWeight: '600',
   },
   headerTitle: {
     fontSize: 18,
@@ -178,6 +166,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontWeight: '600',
     fontFamily: Fonts.system,
+    textAlign: 'center',
   },
   description: {
     fontSize: 14,
@@ -186,30 +175,83 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 20,
   },
+  connectedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: '#E6F5F5',
+    marginBottom: 16,
+  },
+  peerList: {
+    gap: 12,
+  },
+  peerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#D6E6E8',
+  },
+  peerInfo: {
+    flex: 1,
+    marginRight: 12,
+  },
+  peerName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#12343B',
+    fontFamily: Fonts.system,
+    marginBottom: 4,
+  },
+  peerId: {
+    fontSize: 12,
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+  },
   actionButton: {
-    paddingVertical: 16,
-    paddingHorizontal: 24,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
     borderRadius: 8,
     alignItems: 'center',
-    marginBottom: 12,
   },
   connectButton: {
     backgroundColor: '#0F8B8D',
   },
-  syncButton: {
+  connectedButton: {
     backgroundColor: '#16A085',
   },
   disconnectButton: {
     backgroundColor: '#D64545',
   },
   actionButtonText: {
-    fontSize: 16,
+    fontSize: 14,
     color: '#ffffff',
     fontWeight: '600',
     fontFamily: Fonts.system,
   },
-  connectedActions: {
-    gap: 8,
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: 12,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    textAlign: 'center',
+    lineHeight: 20,
   },
   infoList: {
     gap: 8,
@@ -221,4 +263,3 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 });
-

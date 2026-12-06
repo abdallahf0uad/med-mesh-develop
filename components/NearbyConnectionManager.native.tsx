@@ -3,6 +3,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
 } from 'react';
 import { Alert, Platform } from 'react-native';
@@ -29,6 +30,11 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       nearbyPeers,
     } = useNearbyConnection();
     const [connectedPeerId, setConnectedPeerId] = useState<string | null>(null);
+    const nearbyPeersRef = useRef(nearbyPeers);
+
+    useEffect(() => {
+      nearbyPeersRef.current = nearbyPeers;
+    }, [nearbyPeers]);
 
     const requestPermissions = async (): Promise<boolean> => {
       console.log('Requesting permissions...');
@@ -136,8 +142,11 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       listeners.push(
         NearbyConnections.onPeerFound(({ peerId, name }) => {
           console.log(`Found peer: ${name} (${peerId})`);
-          if (!nearbyPeers.some((p) => p.peerId === peerId)) {
-            setNearbyPeers([...nearbyPeers, { peerId, name }]);
+          const current = nearbyPeersRef.current;
+          if (!current.some((p) => p.peerId === peerId)) {
+            const next = [...current, { peerId, name }];
+            nearbyPeersRef.current = next;
+            setNearbyPeers(next);
           }
         })
       );
@@ -145,7 +154,9 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       listeners.push(
         NearbyConnections.onPeerLost(({ peerId }) => {
           console.log(`Lost peer: ${peerId}`);
-          setNearbyPeers(nearbyPeers.filter((p) => p.peerId !== peerId));
+          const next = nearbyPeersRef.current.filter((p) => p.peerId !== peerId);
+          nearbyPeersRef.current = next;
+          setNearbyPeers(next);
         })
       );
 
@@ -154,7 +165,9 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
         stopOperation?.(); // Stop advertising/discovery
         listeners.forEach((unsubscribe) => unsubscribe()); // Unsubscribe all listeners
       };
-    }, [setConnectionStatus, setNearbyPeers, setConnectedPeer, nearbyPeers]);
+      // Peer updates use functional setters, so discovery is NOT restarted every
+      // time a peer is found or lost.
+    }, [setConnectionStatus, setNearbyPeers, setConnectedPeer]);
 
     const connectToPeer = async (peerId: string) => {
       try {

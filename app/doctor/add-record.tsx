@@ -6,9 +6,8 @@ import { PouchMedicalRecordRepository, PouchUserRepository } from '../../src/dat
 
 export default function AddRecordScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ patientId: string; patientName: string }>();
+  const params = useLocalSearchParams<{ patientId: string }>();
   const patientId = params.patientId;
-  const patientName = params.patientName || 'Unknown Patient';
 
   const [activeTab, setActiveTab] = useState('General Notes');
   const [recordTitle, setRecordTitle] = useState('');
@@ -40,10 +39,6 @@ export default function AddRecordScreen() {
       return;
     }
 
-    console.log('[ADD-RECORD DEBUG] patientId:', patientId);
-    console.log('[ADD-RECORD DEBUG] patientId type:', typeof patientId);
-    console.log('[ADD-RECORD DEBUG] patientName:', patientName);
-
     setIsLoading(true);
     try {
       const recordRepo = new PouchMedicalRecordRepository();
@@ -71,8 +66,6 @@ export default function AddRecordScreen() {
           name: doctorName,
         },
       };
-
-      console.log('[ADD-RECORD DEBUG] About to save record with data:', JSON.stringify(recordData, null, 2));
 
       // Create the medical record
       await recordRepo.createRecord(recordData);

@@ -1,17 +1,15 @@
 import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Modal, FlatList, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import DatePickerModal from '../../components/DatePickerModal';
-import { DatabaseService } from '../../src/database/services/PouchDatabaseService';
-import { PouchUserRepository } from '../../src/database/repositories';
 import { useAuth } from '../../src/context/AuthContext';
 import { useDatabase } from '../../src/context/DatabaseContext';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
+import { parseDateOfBirth, toIsoDateString } from '../../src/utils/dates';
 import {
   firstError,
   normalizeName,
-  parseDateInput,
   sanitizeText,
   validateDateOfBirth,
   validateEmail,
@@ -23,18 +21,18 @@ import {
 export default function AddDoctorProfile() {
   const router = useRouter();
   const { setupRole, isAuthenticated } = useAuth();
-  const { refreshCurrentUser } = useDatabase();
+  const {
+    repositories,
+    isInitialized,
+    isInitializing,
+    initializeDatabase,
+    refreshCurrentUser,
+    error: databaseError,
+  } = useDatabase();
   const { scale } = useResponsive();
   const [genderModalVisible, setGenderModalVisible] = useState(false);
   const [specialtyModalVisible, setSpecialtyModalVisible] = useState(false);
   const [dobPickerVisible, setDobPickerVisible] = useState(false);
-  const dbReady = useRef(false);
-
-  useEffect(() => {
-    DatabaseService.getInstance().initialize().then(() => {
-      dbReady.current = true;
-    }).catch(err => console.error('DB init failed:', err));
-  }, []);
 
   const genderOptions = ['Male', 'Female'];
   const specialtyOptions = [
@@ -146,11 +144,24 @@ export default function AddDoctorProfile() {
     }
 
     try {
-      if (!dbReady.current) {
-        await DatabaseService.getInstance().initialize();
+      if (!repositories || !isInitialized) {
+        if (isInitializing) {
+          Alert.alert('Database Starting', 'Database is still initializing. Please wait a moment and try again.');
+          return;
+        }
+        try {
+          await initializeDatabase();
+        } catch {
+          // The error state below reports the failure to the user.
+        }
       }
 
-      const userRepo = new PouchUserRepository();
+      if (!repositories) {
+        Alert.alert('Error', databaseError || 'Database not initialized. Please try again.');
+        return;
+      }
+
+      const userRepo = repositories.user;
 
       // --- Access control: never overwrite a profile we did not start -----
       const existingOwner = await userRepo.getDeviceUser();
@@ -176,12 +187,8 @@ export default function AddDoctorProfile() {
 
       // Keep the original device id so previously created records stay linked.
       const deviceId = existingOwner?.deviceId ?? `device-${Date.now()}`;
-      const dateOfBirth = parseDateInput(formData.dateOfBirth);
-      const dateOfBirthValue = dateOfBirth
-        ? `${dateOfBirth.getFullYear()}-${String(dateOfBirth.getMonth() + 1).padStart(2, '0')}-${String(
-            dateOfBirth.getDate()
-          ).padStart(2, '0')}`
-        : undefined;
+      const dateOfBirth = parseDateOfBirth(formData.dateOfBirth);
+      const dateOfBirthValue = dateOfBirth ? toIsoDateString(dateOfBirth) : undefined;
 
       // Create or update the doctor user with the sanitised profile.
       await userRepo.createOrUpdateUser({

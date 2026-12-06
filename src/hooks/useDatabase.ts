@@ -1,32 +1,17 @@
-import React from 'react';
 import { useDatabase as useDatabaseContext } from '../context/DatabaseContext';
-import {
-  PouchUserRepository,
-  PouchPatientRepository,
-  PouchMedicalRecordRepository,
-} from '../database/repositories';
 
-// Enhanced database hook with repository access
+/**
+ * Screens use this hook to reach the repositories created by DatabaseProvider.
+ *
+ * The repositories themselves are memoised by the provider, so this hook never
+ * allocates new instances during a render. It returns `null` until the
+ * database has finished initialising, matching the previous behaviour.
+ */
 export const useDatabase = () => {
   const context = useDatabaseContext();
 
-  if (!context) {
-    throw new Error('useDatabase must be used within a DatabaseProvider');
-  }
-
-  // Create repositories only once when database is initialized
-  // Use React's useCallback to memoize and prevent recreation on every render
-  const repositories = React.useMemo(() => {
-    return context.isInitialized ? {
-      user: new PouchUserRepository(),
-      patient: new PouchPatientRepository(),
-      medicalRecord: new PouchMedicalRecordRepository(),
-    } : null;
-  }, [context.isInitialized]);
-
   return {
     ...context,
-    // Add repository access
-    repositories,
+    repositories: context.isInitialized ? context.repositories : null,
   };
 };

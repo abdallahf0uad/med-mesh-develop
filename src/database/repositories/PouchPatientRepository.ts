@@ -1,6 +1,14 @@
 import { StorageService } from '../services/StorageService';
-import { PatientDocument } from '../types/pouchdb';
+import {
+  PatientDocument,
+  PageOptions,
+  PagedResult,
+} from '../types/pouchdb';
 import { Patient } from '../types';
+import {
+  buildPatientSearchName,
+  normalizeSearchText,
+} from '../../utils/patientSearch';
 
 export class PouchPatientRepository {
   private storage: StorageService;
@@ -133,6 +141,7 @@ export class PouchPatientRepository {
         type: 'patient',
         recordCount: 0,
         ...patientData,
+        searchName: buildPatientSearchName(patientData),
       });
     } catch (error) {
       console.error('Failed to create patient:', error);
@@ -207,6 +216,15 @@ export class PouchPatientRepository {
         updatedAt: new Date(),
       };
 
+      // Keep the search key in sync when the name changes.
+      if (
+        updates.firstName !== undefined ||
+        updates.middleName !== undefined ||
+        updates.lastName !== undefined
+      ) {
+        updatedPatient.searchName = buildPatientSearchName(updatedPatient);
+      }
+
       const result = await storage.updateDocument(id, updatedPatient);
       return result;
     } catch (error) {
@@ -272,6 +290,72 @@ export class PouchPatientRepository {
     } catch (error) {
       console.error('Failed to search patients:', error);
       throw new Error('Failed to search patients');
+    }
+  }
+
+  /**
+   * Returns one page of patients ordered by document id. Only the requested
+   * page is read; the screen keeps the pages it already showed.
+   */
+  async getPatientsPage(options: PageOptions = {}): Promise<PagedResult<PatientDocument>> {
+    try {
+      const page = await this.storage.getAllDocsPage<PatientDocument>({
+        prefix: 'patient_',
+        limit: options.limit ?? 20,
+        startAfterId: options.cursor ?? null,
+      });
+
+      return {
+        items: page.docs,
+        nextCursor: page.lastId,
+        hasMore: page.hasMore && !!page.lastId,
+      };
+    } catch (error) {
+      console.error('Failed to get patients page:', error);
+      throw new Error('Failed to get patients page');
+    }
+  }
+
+  /**
+   * Index-backed name search. `searchName` is a normalised full name, so the
+   * `$gte`/`$lt` range is a prefix match served by `patient-search-index`.
+   */
+  async searchPatientsPage(
+    query: string,
+    options: PageOptions = {}
+  ): Promise<PagedResult<PatientDocument>> {
+    const normalized = normalizeSearchText(query);
+    if (!normalized) {
+      return this.getPatientsPage(options);
+    }
+
+    try {
+      const page = await this.storage.findDocumentsPage<PatientDocument>(
+        {
+          type: 'patient',
+          searchName: {
+            $gte: normalized,
+            $lt: `${normalized}\ufff0`,
+          },
+        },
+        {
+          limit: options.limit ?? 20,
+          bookmark: options.cursor ?? null,
+          // PouchDB-find cannot combine a range selector with `sort` on a
+          // non-leading index field. The index already returns searchName
+          // order, which is what we want here.
+          useIndex: ['patients', 'patient-search-index'],
+        }
+      );
+
+      return {
+        items: page.docs,
+        nextCursor: page.bookmark,
+        hasMore: page.hasMore && !!page.bookmark,
+      };
+    } catch (error) {
+      console.error('Failed to search patients page:', error);
+      throw new Error('Failed to search patients page');
     }
   }
 

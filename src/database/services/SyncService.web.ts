@@ -56,6 +56,7 @@ export interface SyncSession {
 
 export class SyncService {
   private static instance: SyncService;
+  private sessionCleanupTimeout: ReturnType<typeof setTimeout> | null = null;
   private pouchService: DatabaseService;
   private nearbyConnections: any;
   private currentSession: SyncSession | null = null;
@@ -348,9 +349,25 @@ export class SyncService {
     console.log(`Sync session ${status}:`, this.currentSession.id, error || '');
 
     // Clean up session after a delay
-    setTimeout(() => {
+    if (this.sessionCleanupTimeout) {
+      clearTimeout(this.sessionCleanupTimeout);
+    }
+    this.sessionCleanupTimeout = setTimeout(() => {
       this.currentSession = null;
+      this.sessionCleanupTimeout = null;
     }, 5000);
+  }
+
+  /**
+   * Cancels the active session immediately. Used on logout so no background
+   * sync handle survives the end of a session.
+   */
+  cancelSync(): void {
+    if (this.sessionCleanupTimeout) {
+      clearTimeout(this.sessionCleanupTimeout);
+      this.sessionCleanupTimeout = null;
+    }
+    this.currentSession = null;
   }
 
   // Helper methods

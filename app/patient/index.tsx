@@ -1,39 +1,36 @@
 import { Fonts } from '../../constants/Fonts';
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PouchPatientRepository, PouchUserRepository } from '../../src/database/repositories';
+import { useDatabase } from '../../src/hooks/useDatabase';
 import { PatientDocument, UserDocument } from '../../src/database/types/pouchdb';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
+import { formatDate } from '../../src/utils/dates';
 
 export default function PatientDashboard() {
   const router = useRouter();
+  const { repositories } = useDatabase();
   const { scale } = useResponsive();
   const [patientData, setPatientData] = useState<PatientDocument | null>(null);
   const [userData, setUserData] = useState<UserDocument | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Load patient data on component mount
-  useEffect(() => {
-    loadPatientData();
-  }, []);
-
-  const loadPatientData = async () => {
+  const loadPatientData = useCallback(async () => {
+    if (!repositories) return;
     try {
-      const patientRepo = new PouchPatientRepository();
-      const userRepo = new PouchUserRepository();
+      // Only the first page (one document) is needed for the dashboard.
+      const page = await repositories.patient.getPatientsPage({ limit: 1 });
+      const users = await repositories.user.getAllUsers();
+      const firstPatient = page.items[0];
 
-      // For now, we'll get the first patient (in a real app, this would be the logged-in user)
-      const patients = await patientRepo.getAllPatients();
-      const users = await userRepo.getAllUsers();
-
-      if (patients.length > 0) {
-        setPatientData(patients[0] as unknown as PatientDocument);
+      if (firstPatient) {
+        setPatientData(firstPatient);
 
         // Find corresponding user record
         const correspondingUser = users.find(user =>
           user.role === 'patient' &&
-          user.deviceId === patients[0].createdBy
+          user.deviceId === firstPatient.createdBy
         );
         if (correspondingUser) {
           setUserData(correspondingUser);
@@ -44,7 +41,11 @@ export default function PatientDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [repositories]);
+
+  useEffect(() => {
+    loadPatientData();
+  }, [loadPatientData]);
 
   const getFullName = (user: UserDocument | null) => {
     if (!user) return 'Unknown Patient';
@@ -103,7 +104,7 @@ export default function PatientDashboard() {
               <Text style={styles.patientId}>{patientData._id}</Text>
               {patientData.dateOfBirth && (
                 <Text style={styles.patientDob}>
-                  DOB: {new Date(patientData.dateOfBirth).toLocaleDateString()}
+                  DOB: {formatDate(patientData.dateOfBirth)}
                 </Text>
               )}
             </View>

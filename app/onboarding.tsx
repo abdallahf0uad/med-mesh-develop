@@ -1,7 +1,8 @@
 import { Fonts } from '../constants/Fonts';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import PasswordPrompt from '../components/PasswordPrompt';
 import { AuthRole, useAuth } from '../src/context/AuthContext';
 import { useDatabase } from '../src/context/DatabaseContext';
@@ -145,7 +146,7 @@ export default function Onboarding() {
             <Image
               source={require('../assets/images/logo.png')}
               style={styles.logo}
-              resizeMode="contain"
+              contentFit="contain"
             />
           </View>
         </View>

@@ -6,8 +6,10 @@
  * bad value is rejected before it reaches the database.
  */
 
+import { parseDateOfBirth } from './dates';
+
 export const FIELD_LIMITS = {
-  name: 60,
+  name: 50,
   email: 120,
   phone: 20,
   address: 200,
@@ -36,8 +38,8 @@ export function normalizeName(value: string): string {
 }
 
 /**
- * Names accept letters from every script, combining marks, spaces, periods,
- * hyphens and straight/curly apostrophes.
+ * Names accept letters from every script, combining marks, spaces, hyphens and
+ * straight/curly apostrophes.
  *
  * Unicode property escapes are not available in every JS engine (older Hermes
  * builds can reject them), so the pattern is feature-detected and falls back
@@ -49,12 +51,12 @@ const ARABIC_RANGES =
   '\\u0620-\\u063F\\u0641-\\u064A\\u064B-\\u065F\\u066E-\\u06D3\\u06D5' +
   '\\u06E5-\\u06E6\\u06EE-\\u06EF\\u06FA-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF';
 const FALLBACK_NAME_PATTERN = new RegExp(
-  `^[${LATIN_RANGES}${ARABIC_RANGES}][${LATIN_RANGES}${ARABIC_RANGES}\\s.'’-]*$`
+  `^[${LATIN_RANGES}${ARABIC_RANGES}][${LATIN_RANGES}${ARABIC_RANGES}\\s'’-]*$`
 );
 
 const NAME_PATTERN: RegExp = (() => {
   try {
-    const unicodePattern = new RegExp("^[\\p{L}\\p{M}][\\p{L}\\p{M}\\s.'’-]*$", 'u');
+    const unicodePattern = new RegExp("^[\\p{L}\\p{M}][\\p{L}\\p{M} '’-]*$", 'u');
     // Guard against engines that parse `\p` as a literal instead of throwing.
     if (unicodePattern.test('Ahmed عبد الله') && !unicodePattern.test('John123')) {
       return unicodePattern;
@@ -75,7 +77,7 @@ export function validateName(value: string, label: string, required = true): str
     return `${label} must be ${FIELD_LIMITS.name} characters or fewer.`;
   }
   if (!NAME_PATTERN.test(name)) {
-    return `${label} can only contain letters, spaces, periods, hyphens and apostrophes.`;
+    return 'Name can only contain letters, spaces, hyphens and apostrophes.';
   }
 
   return null;
@@ -125,85 +127,16 @@ export function validateEmail(value: string): string | null {
   return null;
 }
 
-const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/; // 1990-05-31
-const SLASH_DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/; // 31/05/1990 or 05/31/1990
-
-/**
- * Parses `YYYY-MM-DD`, `DD/MM/YYYY` or `MM/DD/YYYY` into a local date.
- *
- * Slash dates are ambiguous, so we resolve them by the values: if the first
- * number cannot be a month it must be the day (`15/01/1990`), if the second
- * cannot be a month the first must be (`01/15/1990`), and when both could be a
- * month we prefer `DD/MM/YYYY` (the format used by the forms' placeholders).
- */
-export function parseDateInput(value: string): Date | null {
-  const text = sanitizeText(value);
-
-  const iso = ISO_DATE_PATTERN.exec(text);
-  if (iso) {
-    const [, year, month, day] = iso;
-    return buildDate(Number(year), Number(month), Number(day));
-  }
-
-  const slashed = SLASH_DATE_PATTERN.exec(text);
-  if (slashed) {
-    const [, first, second, year] = slashed;
-    const a = Number(first);
-    const b = Number(second);
-
-    // `01/15/1990` -> month 01, day 15 (US order), otherwise DD/MM.
-    const looksLikeMonthFirst = a <= 12 && b > 12;
-    const day = looksLikeMonthFirst ? b : a;
-    const month = looksLikeMonthFirst ? a : b;
-
-    return buildDate(Number(year), month, day);
-  }
-
-  return null;
-}
-
-function buildDate(year: number, month: number, day: number): Date | null {
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-
-  const date = new Date(year, month - 1, day);
-  // Reject overflow such as 31/02/1990.
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
-const MAX_AGE_YEARS = 120;
-
 export function validateDateOfBirth(value: string): string | null {
   if (!sanitizeText(value)) return 'Date of birth is required.';
-
-  const date = parseDateInput(value);
-  if (!date) return 'Enter a valid date as YYYY-MM-DD, DD/MM/YYYY or MM/DD/YYYY.';
-
-  const today = new Date();
-  if (date.getTime() > today.getTime()) {
-    return 'Date of birth cannot be in the future.';
+  if (!parseDateOfBirth(value)) {
+    return 'Enter a valid date of birth as YYYY-MM-DD or DD/MM/YYYY.';
   }
-
-  const oldest = new Date(
-    today.getFullYear() - MAX_AGE_YEARS,
-    today.getMonth(),
-    today.getDate()
-  );
-  if (date.getTime() < oldest.getTime()) {
-    return `Date of birth cannot be more than ${MAX_AGE_YEARS} years ago.`;
-  }
-
   return null;
 }
 
-export function validateNewPassword(value: string): string | null {
+/** Password policy from prompt 1: at least 8 characters, a letter and a digit. */
+export function validatePassword(value: string): string | null {
   if (!value) return 'Password is required.';
   if (value.length < 8) return 'Password must be at least 8 characters.';
   if (value.length > 128) return 'Password must be 128 characters or fewer.';

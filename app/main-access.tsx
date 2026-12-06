@@ -1,6 +1,7 @@
 import { Fonts } from '../constants/Fonts';
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import PasswordPrompt from '../components/PasswordPrompt';
 import { AuthRole, useAuth } from '../src/context/AuthContext';
@@ -93,7 +94,7 @@ export default function MainAccessScreen() {
             <Image
               source={require('../assets/images/logo.png')}
               style={styles.logoImage}
-              resizeMode="contain"
+              contentFit="contain"
             />
           </View>
         </View>

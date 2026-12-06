@@ -6,7 +6,8 @@ import {
   setPassword,
   verifyPassword,
 } from '../auth/AuthService';
-import { validateNewPassword } from '../utils/validation';
+import { validatePassword } from '../utils/validation';
+import { cancelSync } from '../hooks/useSync';
 
 export type AuthRole = 'doctor' | 'patient';
 
@@ -73,6 +74,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const closeSession = useCallback(() => {
+    cancelSync();
     setUserId(null);
     setRole(null);
   }, []);
@@ -126,7 +128,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      const passwordError = validateNewPassword(password);
+      const passwordError = validatePassword(password);
       if (passwordError) {
         return { ok: false, error: passwordError };
       }

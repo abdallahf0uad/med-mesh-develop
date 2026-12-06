@@ -14,7 +14,7 @@ import 'react-native-get-random-values';
 import CryptoJS from 'crypto-js';
 import { SecureStore } from '../security/secureStore';
 import { randomHex } from '../security/random';
-import { validateNewPassword } from '../utils/validation';
+import { validatePassword } from '../utils/validation';
 
 /**
  * Pure-JS PBKDF2 is slow, so the iteration count trades brute-force cost against
@@ -126,7 +126,7 @@ export function hasPassword(userId?: string): boolean {
 export async function setPassword(password: string, userId?: string): Promise<void> {
   const id = normaliseUserId(userId);
 
-  const passwordError = validateNewPassword(password);
+  const passwordError = validatePassword(password);
   if (passwordError) {
     throw new Error(passwordError);
   }

@@ -60,7 +60,7 @@ export default function AddMedicalRecordScreen() {
             <Text style={styles.label}>Record Title *</Text>
             <TextInput
               style={styles.input}
-              placeholder="e.g., Annual Checkup, Blood Test Results"
+              placeholder="e.g., Annual Checkup, Consultation Note"
               value={recordData.title}
               onChangeText={(text) => setRecordData({...recordData, title: text})}
             />

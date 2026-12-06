@@ -51,6 +51,28 @@ export interface PatientDocument extends BaseDocument {
   };
   recordCount: number;
   lastRecordDate?: Date;
+  /**
+   * Normalised "first middle last" text used by the index-backed patient
+   * search. Optional so documents written before PROMPT 5 still load; they are
+   * backfilled once by DatabaseService.initialize().
+   */
+  searchName?: string;
+}
+
+/** Options accepted by every paged repository read. */
+export interface PageOptions {
+  /** Maximum number of documents to return. Defaults to 20. */
+  limit?: number;
+  /** Opaque cursor returned by the previous page (`nextCursor`). */
+  cursor?: string | null;
+}
+
+/** A single page of documents plus the cursor for the next page. */
+export interface PagedResult<T> {
+  items: T[];
+  /** Pass as `cursor` to fetch the next page, or null when exhausted. */
+  nextCursor: string | null;
+  hasMore: boolean;
 }
 
 // Medical Record document with immutable content
@@ -109,6 +131,12 @@ export const DATABASE_INDEXES: DatabaseIndex[] = [
     index: { fields: ['type', 'firstName', 'lastName', 'createdAt'] }
   },
   {
+    // Prefix search over the normalised full name.
+    ddoc: 'patients',
+    name: 'patient-search-index',
+    index: { fields: ['type', 'searchName'] }
+  },
+  {
     ddoc: 'medical-records',
     name: 'record-patient-index',
     index: { fields: ['type', 'patientId', 'createdAt'] }
@@ -132,6 +160,12 @@ export const DATABASE_INDEXES: DatabaseIndex[] = [
     ddoc: 'medical-records',
     name: 'record-created-at-index',
     index: { fields: ['type', 'createdAt'] }
+  },
+  {
+    // Status-filtered, newest-first pages for a single patient.
+    ddoc: 'medical-records',
+    name: 'record-patient-status-index',
+    index: { fields: ['type', 'patientId', 'syncStatus', 'createdAt'] }
   }
 ];
 

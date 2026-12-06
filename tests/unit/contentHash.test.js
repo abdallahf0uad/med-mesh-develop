@@ -38,7 +38,10 @@ function loadTypeScriptModule(filePath) {
 const { generateContentHash, generateDocumentId } = loadTypeScriptModule(contentHashModulePath);
 
 const tests = [];
-const test = (name, fn) => tests.push({ name, fn });
+const isJest = typeof globalThis.test === 'function';
+const test = isJest
+  ? (name, fn) => globalThis.test(name, fn)
+  : (name, fn) => tests.push({ name, fn });
 
 test('generateContentHash returns the exact SHA-256 hex digest', async () => {
   const hash = await generateContentHash({ a: 1, b: 2 });
@@ -72,20 +75,22 @@ test('generateDocumentId builds type_hash identifiers', async () => {
   assert.strictEqual(generateDocumentId('medical_record', hash), `medical_record_${hash}`);
 });
 
-let failures = 0;
+if (!isJest) {
+  let failures = 0;
 
-(async () => {
-  for (const { name, fn } of tests) {
-    try {
-      await fn();
-      console.log(`  PASS  ${name}`);
-    } catch (error) {
-      failures += 1;
-      console.error(`  FAIL  ${name}`);
-      console.error(`        ${error instanceof Error ? error.message : String(error)}`);
+  (async () => {
+    for (const { name, fn } of tests) {
+      try {
+        await fn();
+        console.log(`  PASS  ${name}`);
+      } catch (error) {
+        failures += 1;
+        console.error(`  FAIL  ${name}`);
+        console.error(`        ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
-  }
 
-  console.log(`\ncontentHash: ${tests.length - failures}/${tests.length} passed`);
-  process.exit(failures === 0 ? 0 : 1);
-})();
+    console.log(`\ncontentHash: ${tests.length - failures}/${tests.length} passed`);
+    process.exit(failures === 0 ? 0 : 1);
+  })();
+}

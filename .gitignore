@@ -58,6 +58,12 @@ expo.log
 
 # Expo server management files
 expo_server_*.pid
+
+# PROMPT 5 dev seed output
+.seed/
+
+# Jest coverage output
+coverage/
 expo_output_*.log
 expo_port_*.txt
 

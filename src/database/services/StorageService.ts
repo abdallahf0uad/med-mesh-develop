@@ -30,6 +30,15 @@ interface IStorageService {
   ): Promise<T>;
   getDocument<T extends BaseDocument>(id: string): Promise<T | null>;
   findDocuments<T extends BaseDocument>(selector: any, options?: any): Promise<T[]>;
+  getAllDocsPage<T extends BaseDocument>(options: {
+    prefix: string;
+    limit?: number;
+    startAfterId?: string | null;
+  }): Promise<{ docs: T[]; lastId: string | null; hasMore: boolean }>;
+  findDocumentsPage<T extends BaseDocument>(
+    selector: any,
+    options?: { limit?: number; bookmark?: string | null; sort?: any[]; useIndex?: string | string[] }
+  ): Promise<{ docs: T[]; bookmark: string | null; hasMore: boolean }>;
   updateDocument<T extends BaseDocument>(id: string, updates: Partial<T>): Promise<T>;
   deleteDocument(id: string): Promise<boolean>;
   getDeviceUser(): Promise<BaseDocument | null>;
@@ -98,6 +107,21 @@ export class StorageService implements IStorageService {
     options?: any
   ): Promise<T[]> {
     return this.backend.findDocuments<T>(selector, options);
+  }
+
+  async getAllDocsPage<T extends BaseDocument>(options: {
+    prefix: string;
+    limit?: number;
+    startAfterId?: string | null;
+  }): Promise<{ docs: T[]; lastId: string | null; hasMore: boolean }> {
+    return this.backend.getAllDocsPage<T>(options);
+  }
+
+  async findDocumentsPage<T extends BaseDocument>(
+    selector: any,
+    options?: { limit?: number; bookmark?: string | null; sort?: any[]; useIndex?: string | string[] }
+  ): Promise<{ docs: T[]; bookmark: string | null; hasMore: boolean }> {
+    return this.backend.findDocumentsPage<T>(selector, options);
   }
 
   async updateDocument<T extends BaseDocument>(
