@@ -50,6 +50,51 @@ function unwrapModuleDefault(module: unknown): any {
 }
 
 
+/**
+ * Re-exposes `@react-native-async-storage/async-storage` under the legacy
+ * `react-native` `AsyncStorage` export that old PouchDB adapters still read.
+ *
+ * React Native >= 0.76 declares that export as a getter that throws on access,
+ * so the property is only replaced after confirming it is unusable.
+ */
+function installLegacyAsyncStorageExport(asyncStorage: unknown): void {
+  if (!asyncStorage) {
+    return;
+  }
+
+  let reactNativeModule: Record<string, unknown> | undefined;
+
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    reactNativeModule = require('react-native');
+  } catch {
+    return;
+  }
+
+  if (!reactNativeModule) {
+    return;
+  }
+
+  try {
+    if ((reactNativeModule as { AsyncStorage?: unknown }).AsyncStorage) {
+      return;
+    }
+  } catch {
+    // The getter throws on modern React Native: fall through and replace it.
+  }
+
+  try {
+    Object.defineProperty(reactNativeModule, 'AsyncStorage', {
+      configurable: true,
+      enumerable: false,
+      get: () => asyncStorage,
+    });
+  } catch {
+    // Older runtimes may not allow patching the module exports; the adapter
+    // will surface the original error later if that happens.
+  }
+}
+
 function getLocalStorageSafe(): StorageLike | null {
   try {
     if (typeof globalThis === 'undefined') {
@@ -80,7 +125,15 @@ async function initializePouchDB(): Promise<PouchInitResult> {
       // React Native environment - use explicit AsyncStorage adapter
       try {
         // Ensure async storage dependency exists in runtime.
-        await import('@react-native-async-storage/async-storage');
+        const AsyncStorageModule = await import('@react-native-async-storage/async-storage');
+        const AsyncStorage = unwrapModuleDefault(AsyncStorageModule);
+
+        // `pouchdb-adapter-asyncstorage` was written before AsyncStorage was
+        // removed from React Native core: every storage call reads
+        // `require('react-native').AsyncStorage`, which now throws an
+        // Invariant Violation and breaks database initialization. Re-point the
+        // legacy export at the community package before loading the adapter.
+        installLegacyAsyncStorageExport(AsyncStorage);
 
         const AsyncStorageAdapterModule = await import('pouchdb-adapter-asyncstorage');
         const AsyncStorageAdapter = unwrapModuleDefault(AsyncStorageAdapterModule);
