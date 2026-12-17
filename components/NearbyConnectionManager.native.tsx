@@ -55,13 +55,20 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
 
       const isGranted = (status: string) => status === RESULTS.GRANTED;
 
-      if (Object.values(statuses).every(isGranted)) {
+      // `NEARBY_WIFI_DEVICES` only exists on Android 13+, where it reports
+      // `unavailable` on older releases. Requiring it there disabled nearby
+      // sync entirely, so permissions the OS does not know are ignored.
+      const applicablePermissions = permissions.filter(
+        (permission) => statuses[permission] !== RESULTS.UNAVAILABLE
+      );
+
+      if (applicablePermissions.every((permission) => isGranted(statuses[permission]))) {
         return true;
       }
 
       console.log('Requesting necessary permissions...');
-      const results = await requestMultiple(permissions);
-      return Object.values(results).every(isGranted);
+      const results = await requestMultiple(applicablePermissions);
+      return applicablePermissions.every((permission) => isGranted(results[permission]));
     };
 
     useEffect(() => {
