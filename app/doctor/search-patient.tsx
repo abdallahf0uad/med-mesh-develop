@@ -24,9 +24,17 @@ export default function SearchPatient() {
 
   const requestIdRef = useRef(0);
   const loadingMoreRef = useRef(false);
+  const isInitialDebounceRef = useRef(true);
 
   // Debounce the text input so a keystroke does not fire a database query.
+  // The initial render already has an empty debounced query, so it does not
+  // need a timer (which would also fire a no-op update after mount).
   useEffect(() => {
+    if (isInitialDebounceRef.current) {
+      isInitialDebounceRef.current = false;
+      return;
+    }
+
     const timer = setTimeout(
       () => setDebouncedQuery(searchQuery.trim()),
       SEARCH_DEBOUNCE_MS

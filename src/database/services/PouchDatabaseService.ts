@@ -51,6 +51,84 @@ function unwrapModuleDefault(module: unknown): any {
 
 
 /**
+ * `pouchdb-adapter-asyncstorage@6.4.1` ignores `opts.keys` in `_allDocs()`:
+ * `allDocs({ keys: [...] })` returns every document in the database instead of
+ * the requested keys. PouchDB's map/reduce indexer calls `allDocs({ keys })`
+ * to reload the entries a document emitted previously; receiving unrelated
+ * rows makes it tombstone every other document's index entries, so indexes
+ * silently return nothing after a second document is updated.
+ *
+ * Wraps the adapter constructor so `_allDocs()` honours `keys` (in order,
+ * including `not_found` rows) by issuing key-filtered lookups.
+ */
+export function withAllDocsKeysSupport(adapter: any): any {
+  if (typeof adapter !== 'function' || adapter.__medmeshAllDocsKeysPatched) {
+    return adapter;
+  }
+
+  const PatchedAdapter: any = function (this: any, dbOpts: any, constructorCallback: any) {
+    adapter.call(this, dbOpts, (error: any, api: any) => {
+      if (!error && api && typeof api._allDocs === 'function') {
+        const originalAllDocs = api._allDocs;
+        api._allDocs = function allDocsWithKeys(opts: any, callback: any) {
+          if (!opts || !Array.isArray(opts.keys)) {
+            return originalAllDocs.call(api, opts, callback);
+          }
+
+          const keys: string[] = opts.keys;
+          if (keys.length === 0) {
+            return originalAllDocs.call(api, { ...opts, keys: undefined, limit: 0 }, callback);
+          }
+
+          const rows: any[] = new Array(keys.length);
+          let remaining = keys.length;
+          let totalRows = 0;
+          let finished = false;
+
+          keys.forEach((key: string, index: number) => {
+            const singleOpts = { ...opts, key, skip: 0 };
+            delete singleOpts.keys;
+            delete singleOpts.limit;
+
+            originalAllDocs.call(api, singleOpts, (lookupError: any, result: any) => {
+              if (finished) {
+                return;
+              }
+              if (lookupError) {
+                finished = true;
+                callback(lookupError);
+                return;
+              }
+
+              if (result) {
+                totalRows = typeof result.total_rows === 'number' ? result.total_rows : totalRows;
+                rows[index] = (result.rows && result.rows[0]) || { key, error: 'not_found' };
+              } else {
+                rows[index] = { key, error: 'not_found' };
+              }
+
+              remaining -= 1;
+              if (remaining === 0) {
+                finished = true;
+                callback(null, { total_rows: totalRows, offset: 0, rows });
+              }
+            });
+          });
+        };
+      }
+
+      constructorCallback(error, api);
+    });
+  };
+
+  PatchedAdapter.use_prefix = adapter.use_prefix;
+  PatchedAdapter.valid = () => true;
+  PatchedAdapter.__medmeshAllDocsKeysPatched = true;
+  return PatchedAdapter;
+}
+
+
+/**
  * Re-exposes `@react-native-async-storage/async-storage` under the legacy
  * `react-native` `AsyncStorage` export that old PouchDB adapters still read.
  *
@@ -151,13 +229,14 @@ async function initializePouchDB(): Promise<PouchInitResult> {
           adapterObject: any,
           addToPreferredAdapters?: boolean
         ) {
-          if (adapterObject && typeof adapterObject.valid === 'function') {
-            adapterObject.valid = () => true;
+          const patchedAdapter = withAllDocsKeysSupport(adapterObject);
+          if (patchedAdapter && typeof patchedAdapter.valid === 'function') {
+            patchedAdapter.valid = () => true;
           }
           return originalAdapterRegistration.call(
             PouchDB,
             id,
-            adapterObject,
+            patchedAdapter,
             addToPreferredAdapters
           );
         };
@@ -275,7 +354,17 @@ export class DatabaseService {
 
       // Create indexes for efficient querying
       await this.createIndexes();
-      
+
+      // Devices that ran an older build may hold Mango index views whose rows
+      // were tombstoned by the AsyncStorage adapter's ignored `keys` option.
+      // Their `lastSeq` is already current, so wipe the cached views once and
+      // let them rebuild from the source documents on the next query.
+      try {
+        await this.rebuildCorruptedIndexViews();
+      } catch (repairError) {
+        console.warn('Index view repair skipped:', repairError);
+      }
+
       // Initialize with default user if none exists
       await this.initializeDefaultUser();
 
@@ -314,6 +403,55 @@ export class DatabaseService {
         console.warn(`Failed to create index ${indexDef.name}:`, error);
       }
     }
+  }
+
+  private async rebuildCorruptedIndexViews(): Promise<void> {
+    if (!this.db) return;
+
+    const markerId = 'meta_index_keys_repair_v1';
+    const marker = await this.getDocument<BaseDocument>(markerId);
+    if (marker) return;
+
+    const viewDbNames = new Set<string>();
+    try {
+      const indexesDoc = await this.db.get('_local/indexes');
+      const views = indexesDoc && indexesDoc.views;
+      if (views && typeof views === 'object') {
+        Object.values(views).forEach((view: any) => {
+          if (view && typeof view === 'object') {
+            Object.keys(view).forEach((name) => viewDbNames.add(name));
+          }
+        });
+      }
+    } catch (error) {
+      if ((error as any).status !== 404) throw error;
+    }
+    try {
+      const depsDoc = await this.db.get('_local/_pouch_dependentDbs');
+      const dependentDbs = depsDoc && depsDoc.dependentDbs;
+      if (dependentDbs && typeof dependentDbs === 'object') {
+        Object.keys(dependentDbs).forEach((name) => viewDbNames.add(name));
+      }
+    } catch (error) {
+      if ((error as any).status !== 404) throw error;
+    }
+
+    const PouchDB = this.db.constructor;
+    for (const name of viewDbNames) {
+      try {
+        const viewDb = new PouchDB(name, (this.db as any).__opts);
+        await viewDb.destroy();
+      } catch (error) {
+        console.warn(`Failed to rebuild index view ${name}:`, error);
+      }
+    }
+
+    await this.db.put({
+      _id: markerId,
+      type: 'meta',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
   }
 
   private async initializeDefaultUser(): Promise<void> {

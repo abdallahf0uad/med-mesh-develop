@@ -80,6 +80,29 @@ describe('storage', () => {
     expect(await repo.getRecord(created._id)).toBeNull();
   });
 
+  it('keeps a patient record listable after the patient document is updated', async () => {
+    const recordRepo = new PouchMedicalRecordRepository();
+    const patientRepo = new PouchPatientRepository();
+
+    const created = await recordRepo.createRecord({
+      patientId: 'patient_test',
+      title: 'Chest XRay',
+      content: 'Mild infection in right lung',
+      syncStatus: 'local',
+      createdBy: 'device_test',
+      author: { type: 'doctor', id: 'doctor_test', name: 'Dr Test' },
+    } as any);
+
+    // createRecord() already updates the patient once; a second patient update
+    // used to tombstone the record's index row on the AsyncStorage adapter.
+    await patientRepo.updatePatient('patient_test', { recordCount: 1 });
+
+    const page = await recordRepo.getRecordsByPatientPage('patient_test', {
+      limit: 20,
+    });
+    expect(page.items.map((record) => record._id)).toEqual([created._id]);
+  });
+
   it('returns 20 patients then the next 20 with no duplicates', async () => {
     const repo = new PouchPatientRepository();
     for (let i = 0; i < 45; i += 1) {

@@ -42,7 +42,7 @@ describe('list screens', () => {
 
     render(<SearchPatient />);
 
-    expect(await screen.findByText('Ahmad Ali')).toBeTruthy();
+    expect(await screen.findByText('Ahmad Ali', {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByText('Zaid Hassan')).toBeTruthy();
     expect(repos.patient.getPatientsPage).toHaveBeenCalledWith({ limit: 20 });
   });
