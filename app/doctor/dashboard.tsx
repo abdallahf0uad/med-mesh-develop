@@ -1,17 +1,37 @@
 import { Fonts } from '../../constants/Fonts';
 import React from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
+import { Alert, StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useDatabase } from '../../src/hooks/useDatabase';
+import { useAuth } from '../../src/context/AuthContext';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
 
 export default function DoctorDashboard() {
   const router = useRouter();
+  const { signOut } = useAuth();
   const { currentUser } = useDatabase();
   const { scale } = useResponsive();
 
   const handleBack = () => {
     router.push('/main-access');
+  };
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Log Out',
+      'You will need your password to sign in again.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: () => {
+            signOut();
+            router.replace('/onboarding');
+          },
+        },
+      ]
+    );
   };
 
   const dashboardItems = [
@@ -44,6 +64,12 @@ export default function DoctorDashboard() {
       subtitle: 'Connect and synchronize with other devices',
       action: () => router.push('/sync'),
       color: '#0F8B8D'
+    },
+    {
+      title: 'Log Out',
+      subtitle: 'Sign out of this device',
+      action: handleLogout,
+      color: '#D64545'
     }
   ];
 

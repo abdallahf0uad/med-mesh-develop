@@ -1,14 +1,16 @@
 import { Fonts } from '../../constants/Fonts';
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, ActivityIndicator } from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useDatabase } from '../../src/hooks/useDatabase';
+import { useAuth } from '../../src/context/AuthContext';
 import { PatientDocument, UserDocument } from '../../src/database/types/pouchdb';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import { formatDate } from '../../src/utils/dates';
 
 export default function PatientDashboard() {
   const router = useRouter();
+  const { signOut } = useAuth();
   const { repositories } = useDatabase();
   const { scale } = useResponsive();
   const [patientData, setPatientData] = useState<PatientDocument | null>(null);
@@ -58,6 +60,24 @@ export default function PatientDashboard() {
     router.push('/main-access');
   };
 
+  const handleLogout = () => {
+    Alert.alert(
+      'Log Out',
+      'You will need your password to sign in again.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: () => {
+            signOut();
+            router.replace('/onboarding');
+          },
+        },
+      ]
+    );
+  };
+
   const dashboardItems = [
     {
       title: 'View Medical Records',
@@ -76,6 +96,12 @@ export default function PatientDashboard() {
       subtitle: 'Manage your personal information',
       action: () => router.push('/patient/profile-settings'),
       color: '#0F8B8D'
+    },
+    {
+      title: 'Log Out',
+      subtitle: 'Sign out of this device',
+      action: handleLogout,
+      color: '#D64545'
     }
   ];
 
