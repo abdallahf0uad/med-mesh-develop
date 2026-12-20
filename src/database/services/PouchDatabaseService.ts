@@ -541,6 +541,64 @@ export class DatabaseService {
     return { ...updatedDoc, _rev: result.rev } as T;
   }
 
+  /**
+   * Writes a full document received from a peer while preserving its `_id`
+   * and metadata (unlike `createDocument`, which derives a new id from the
+   * content hash).
+   *
+   * For mutable documents (patients) an incoming copy only replaces an
+   * existing one when it has a newer `updatedAt`; immutable records keep the
+   * copy already stored locally. A 409 conflict is resolved by re-reading the
+   * winning revision so a concurrent sync cannot crash the session.
+   */
+  async putDocument<T extends BaseDocument>(document: T): Promise<T> {
+    if (!this.db) {
+      throw new Error('Database not initialized');
+    }
+
+    const { _rev: _ignoredRev, ...incoming } = document as any;
+    if (!incoming._id) {
+      throw new Error('Document is missing _id');
+    }
+
+    const existing = await this.getDocument<T>(incoming._id);
+    if (existing) {
+      const existingUpdated = new Date((existing as any).updatedAt ?? 0).getTime();
+      const incomingUpdated = new Date((incoming as any).updatedAt ?? 0).getTime();
+      if (incomingUpdated <= existingUpdated) {
+        return existing;
+      }
+
+      const merged = {
+        ...existing,
+        ...incoming,
+        _id: existing._id,
+        _rev: (existing as any)._rev,
+      };
+      try {
+        const result = await this.db.put(merged);
+        return { ...merged, _rev: result.rev } as T;
+      } catch (error) {
+        if ((error as any).status === 409) {
+          const latest = await this.getDocument<T>(incoming._id);
+          if (latest) return latest;
+        }
+        throw error;
+      }
+    }
+
+    try {
+      const result = await this.db.put(incoming);
+      return { ...incoming, _rev: result.rev } as T;
+    } catch (error) {
+      if ((error as any).status === 409) {
+        const latest = await this.getDocument<T>(incoming._id);
+        if (latest) return latest;
+      }
+      throw error;
+    }
+  }
+
   async deleteDocument(id: string): Promise<boolean> {
     if (!this.db) {
       throw new Error('Database not initialized');
