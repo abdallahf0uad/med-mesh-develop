@@ -26,6 +26,7 @@
     "test:stress": "node tests/test-runner.js stress",
     "test:sync": "node tests/test-runner.js sync",
     "test:demo": "node tests/test-runner.js generate-data",
+    "sync:relay": "node scripts/sync-relay-server.js",
     "seed:perf": "node scripts/seed-perf.js",
     "verify:perf": "node scripts/seed-perf.js --verify"
   },
@@ -85,7 +86,8 @@
     "jest-expo": "~53.0.0",
     "pouchdb-adapter-memory": "^9.0.0",
     "react-test-renderer": "^19.0.0",
-    "typescript": "~5.8.3"
+    "typescript": "~5.8.3",
+    "ws": "^8.18.3"
   },
   "private": true
 }
