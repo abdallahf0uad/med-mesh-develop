@@ -20,7 +20,6 @@ const useNearbyConnectionFallback = () => {
     setConnectedPeer: () => {},
     connectToPeer: () => {},
     disconnect: () => {},
-    sendTestMessage: () => {},
   };
 };
 

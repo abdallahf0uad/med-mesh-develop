@@ -1,21 +1,73 @@
 import { Fonts } from '../../constants/Fonts';
-import React from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNearbyConnection } from '../../context/NearbyConnectionContext';
+import { useAuth } from '../../src/context/AuthContext';
+import { useSync } from '../../src/hooks/useSync';
 
 // Fallback used on web, where the nearby-connection provider is not mounted.
 const useNearbyConnectionFallback = () => ({
   nearbyPeers: [] as { peerId: string; name: string }[],
   connectedPeer: null as { peerId: string; name: string } | null,
   connectionStatus: 'disconnected',
+  isSyncing: false,
+  hasSynced: false,
   connectToPeer: (_peerId: string) => {},
   disconnect: () => {},
+  startSyncing: () => {},
+  stopSyncing: () => {},
+  setHasSynced: (_synced: boolean) => {},
 });
 
 const useConnection = Platform.OS === 'web' ? useNearbyConnectionFallback : useNearbyConnection;
 
 export default function SyncScreen() {
-  const { nearbyPeers, connectedPeer, connectionStatus, connectToPeer, disconnect } = useConnection();
+  const {
+    nearbyPeers,
+    connectedPeer,
+    connectionStatus,
+    connectToPeer,
+    disconnect,
+    hasSynced,
+    startSyncing,
+    stopSyncing,
+    setHasSynced,
+  } = useConnection();
+  const { userId } = useAuth();
+  const {
+    isSyncing: transferBusy,
+    syncError,
+    lastSyncTime,
+    syncWithPeer,
+    initializeSync,
+  } = useSync();
+
+  useEffect(() => {
+    if (userId) {
+      void initializeSync(userId);
+    }
+  }, [userId, initializeSync]);
+
+  const handleSync = async () => {
+    if (!connectedPeer || transferBusy) return;
+    startSyncing();
+    try {
+      const completed = await syncWithPeer(connectedPeer.peerId);
+      if (completed) {
+        setHasSynced(true);
+      }
+    } finally {
+      stopSyncing();
+    }
+  };
+
+  const syncStatusText = transferBusy
+    ? 'Syncing patient and medical record data...'
+    : lastSyncTime
+      ? `Last sync: ${lastSyncTime.toLocaleTimeString()}`
+      : hasSynced
+        ? 'Last sync completed'
+        : 'Not synced yet';
 
   return (
     <View style={styles.container}>
@@ -34,6 +86,30 @@ export default function SyncScreen() {
               {connectedPeer ? `Connected to ${connectedPeer.name}` : `Not Connected (${connectionStatus})`}
             </Text>
           </View>
+        </View>
+
+        {/* Medical Record Sync Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Medical Record Sync</Text>
+          <Text style={styles.description}>
+            Exchange patients and medical records with the connected device. Both devices store
+            the same records locally, so the app keeps working offline afterwards.
+          </Text>
+          <TouchableOpacity
+            style={[
+              styles.syncNowButton,
+              (!connectedPeer || transferBusy) && styles.disabledButton,
+            ]}
+            onPress={handleSync}
+            disabled={!connectedPeer || transferBusy}
+          >
+            {transferBusy && <ActivityIndicator size="small" color="#ffffff" style={styles.syncSpinner} />}
+            <Text style={styles.actionButtonText}>
+              {transferBusy ? 'Syncing...' : 'Sync Now'}
+            </Text>
+          </TouchableOpacity>
+          <Text style={styles.syncStatusText}>{syncStatusText}</Text>
+          {syncError ? <Text style={styles.errorText}>{syncError}</Text> : null}
         </View>
 
         {/* Nearby Devices Section */}
@@ -95,7 +171,7 @@ export default function SyncScreen() {
           <View style={styles.infoList}>
             <Text style={styles.infoItem}>• Connect to a nearby device</Text>
             <Text style={styles.infoItem}>• Connection status is shown above</Text>
-            <Text style={styles.infoItem}>• Medical record transfer is not enabled in this build</Text>
+            <Text style={styles.infoItem}>• Tap Sync Now to exchange patients and medical records</Text>
             <Text style={styles.infoItem}>• Your password is required before this screen opens</Text>
           </View>
         </View>
@@ -217,6 +293,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 8,
     alignItems: 'center',
+  },
+  syncNowButton: {
+    flexDirection: 'row',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#16A085',
+  },
+  disabledButton: {
+    backgroundColor: '#9DB4B7',
+  },
+  syncSpinner: {
+    marginRight: 8,
+  },
+  syncStatusText: {
+    fontSize: 14,
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    marginTop: 12,
+    textAlign: 'center',
+  },
+  errorText: {
+    fontSize: 14,
+    color: '#D64545',
+    fontFamily: Fonts.system,
+    marginTop: 8,
+    textAlign: 'center',
   },
   connectButton: {
     backgroundColor: '#0F8B8D',

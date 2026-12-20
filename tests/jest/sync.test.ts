@@ -1,20 +1,26 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { PouchPatientRepository } from '../../src/database/repositories/PouchPatientRepository';
+import { PouchMedicalRecordRepository } from '../../src/database/repositories/PouchMedicalRecordRepository';
+import { DatabaseService } from '../../src/database/services/PouchDatabaseService';
+import { StorageService } from '../../src/database/services/StorageService';
+import type { MedicalRecordDocument, PatientDocument } from '../../src/database/types/pouchdb';
+import { SyncEngine } from '../../src/sync/SyncEngine';
+import { InMemoryTransport } from '../../src/sync/transports/InMemoryTransport';
 
-jest.mock('../../src/database/services/SyncService.web', () => {
+jest.mock('../../src/sync/SyncService', () => {
   const instance = {
     initialize: jest.fn(async () => {}),
-    syncWithPeer: jest.fn(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    }),
+    syncWithPeer: jest.fn(async () => {}),
     getCurrentSession: jest.fn(() => null),
     getSyncStatus: jest.fn(() => ({ isActive: false })),
     getPendingOperations: jest.fn(async () => []),
     cancelSync: jest.fn(),
+    isInitialized: jest.fn(() => true),
   };
   return { SyncService: { getInstance: () => instance } };
 });
 
-import { SyncService } from '../../src/database/services/SyncService.web';
+import { SyncService } from '../../src/sync/SyncService';
 import { cancelSync, useSync } from '../../src/hooks/useSync';
 
 const service = (SyncService.getInstance as any)() as {

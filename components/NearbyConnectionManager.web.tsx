@@ -5,7 +5,6 @@ import { getNearbyConnections } from '../src/utils/webNearbyStub';
 export interface NearbyConnectionManagerRef {
   connectToPeer: (peerId: string) => void;
   disconnect: () => void;
-  sendTestMessage: () => void;
 }
 
 const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
@@ -109,23 +108,6 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       }
     };
 
-    const sendTestMessage = async () => {
-      if (!connectedPeerId) {
-        console.log('Not connected.');
-        return;
-      }
-      try {
-        const randomString = Math.random().toString(36).substring(2, 8);
-        await nearbyConnections.sendPayload(connectedPeerId, {
-          type: 'text',
-          data: `Test message: ${randomString}`
-        });
-        console.log('Web test message sent');
-      } catch (err) {
-        console.error('Web send error:', err);
-      }
-    };
-
     const disconnect = async () => {
       if (connectedPeerId) {
         try {
@@ -141,7 +123,6 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
     useImperativeHandle(ref, () => ({
       connectToPeer,
       disconnect,
-      sendTestMessage,
     }));
 
     return null; // This component will have no UI

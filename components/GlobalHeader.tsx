@@ -8,7 +8,7 @@ import PasswordPrompt from './PasswordPrompt';
 export default function GlobalHeader() {
   const router = useRouter();
   const { confirmPassword } = useAuth();
-  const { connectionStatus, disconnect, sendTestMessage, connectedPeer } = useNearbyConnection();
+  const { connectionStatus, disconnect, connectedPeer } = useNearbyConnection();
   const [promptVisible, setPromptVisible] = useState(false);
   const animatedValue = useRef(new Animated.Value(0)).current;
 
@@ -82,7 +82,7 @@ export default function GlobalHeader() {
 
       {connectionStatus === 'connected' ? (
         <View style={styles.buttonContainer}>
-          <TouchableOpacity style={styles.syncButton} onPress={sendTestMessage}>
+          <TouchableOpacity style={styles.syncButton} onPress={handleConnect}>
             <Text style={styles.buttonText}>Sync</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.disconnectButton} onPress={disconnect}>

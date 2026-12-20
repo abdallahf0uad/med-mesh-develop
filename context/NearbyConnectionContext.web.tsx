@@ -11,7 +11,6 @@ interface NearbyConnectionContextProps {
   hasSynced: boolean;
   connectedPeer: { peerId: string; name: string } | null;
   connectToPeer: (peerId: string) => void;
-  sendTestMessage: () => void;
   startSyncing: () => void;
   stopSyncing: () => void;
   disconnect: () => void;
@@ -50,12 +49,6 @@ export const NearbyConnectionProvider = ({ children }: { children: React.ReactNo
     }
   };
 
-  const sendTestMessage = () => {
-    if (nearbyConnectionManagerRef.current) {
-      nearbyConnectionManagerRef.current.sendTestMessage();
-    }
-  };
-
   const startSyncing = () => {
     setIsSyncing(true);
   };
@@ -79,7 +72,6 @@ export const NearbyConnectionProvider = ({ children }: { children: React.ReactNo
         hasSynced,
         connectedPeer,
         connectToPeer,
-        sendTestMessage,
         startSyncing,
         stopSyncing,
         disconnect,
