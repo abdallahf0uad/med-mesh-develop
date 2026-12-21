@@ -208,6 +208,28 @@ export class PouchPatientRepository {
     }
   }
 
+  /**
+   * Returns the patient profile owned by a device. Synced patient documents
+   * from other devices must never replace the local patient's profile.
+   */
+  async getPatientByCreatedBy(createdBy: string): Promise<PatientDocument | null> {
+    if (!createdBy) return null;
+
+    try {
+      const page = await this.storage.findDocumentsPage<PatientDocument>(
+        { type: 'patient', createdBy },
+        {
+          limit: 1,
+          useIndex: ['patients', 'patient-owner-index'],
+        }
+      );
+      return page.docs[0] ?? null;
+    } catch (error) {
+      console.error('Failed to get patient by owner:', error);
+      throw new Error('Failed to get patient by owner');
+    }
+  }
+
   async getAllPatients(): Promise<Patient[]>;
   async getAllPatients(): Promise<PatientDocument[]>;
   async getAllPatients(): Promise<Patient[] | PatientDocument[]> {

@@ -30,6 +30,11 @@ describe('storage', () => {
       index: { fields: ['type', 'searchName'] },
     });
     await db.createIndex({
+      ddoc: 'patients',
+      name: 'patient-owner-index',
+      index: { fields: ['type', 'createdBy', 'createdAt'] },
+    });
+    await db.createIndex({
       ddoc: 'medical-records',
       name: 'record-patient-index',
       index: { fields: ['type', 'patientId', 'createdAt'] },
@@ -127,6 +132,26 @@ describe('storage', () => {
 
     const ids = [...first.items, ...second.items].map((patient) => patient._id);
     expect(new Set(ids).size).toBe(40);
+  });
+
+  it('resolves the local patient profile by createdBy', async () => {
+    const repo = new PouchPatientRepository();
+    const local = await repo.createPatient({
+      firstName: 'Local',
+      lastName: 'Patient',
+      createdBy: 'patient_device',
+      patientIdentifiers: [],
+    } as any);
+    await repo.createPatient({
+      firstName: 'Synced',
+      lastName: 'Patient',
+      createdBy: 'doctor_device',
+      patientIdentifiers: [],
+    } as any);
+
+    const found = await repo.getPatientByCreatedBy('patient_device');
+    expect(found?._id).toBe(local._id);
+    expect(await repo.getPatientByCreatedBy('missing_device')).toBeNull();
   });
 
   it('searches patients through the normalised name index', async () => {

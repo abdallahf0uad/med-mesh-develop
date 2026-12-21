@@ -11,39 +11,43 @@ import { formatDate } from '../../src/utils/dates';
 export default function PatientDashboard() {
   const router = useRouter();
   const { signOut } = useAuth();
-  const { repositories } = useDatabase();
+  const { repositories, deviceOwner } = useDatabase();
   const { scale } = useResponsive();
   const [patientData, setPatientData] = useState<PatientDocument | null>(null);
   const [userData, setUserData] = useState<UserDocument | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Load patient data on component mount
+  // Load the patient profile owned by this device's user. Synced patients
+  // from other devices are stored locally too, so taking the first patient
+  // would show a doctor's patient instead of the signed-in patient.
   const loadPatientData = useCallback(async () => {
     if (!repositories) return;
     try {
-      // Only the first page (one document) is needed for the dashboard.
-      const page = await repositories.patient.getPatientsPage({ limit: 1 });
-      const users = await repositories.user.getAllUsers();
-      const firstPatient = page.items[0];
+      const localPatient = deviceOwner
+        ? await repositories.patient.getPatientByCreatedBy(deviceOwner.deviceId)
+        : null;
 
-      if (firstPatient) {
-        setPatientData(firstPatient);
-
-        // Find corresponding user record
-        const correspondingUser = users.find(user =>
-          user.role === 'patient' &&
-          user.deviceId === firstPatient.createdBy
-        );
-        if (correspondingUser) {
-          setUserData(correspondingUser);
-        }
+      if (!localPatient) {
+        setPatientData(null);
+        setUserData(null);
+        return;
       }
+
+      setPatientData(localPatient);
+
+      // Find corresponding user record
+      const users = await repositories.user.getAllUsers();
+      const correspondingUser = users.find(user =>
+        user.role === 'patient' &&
+        user.deviceId === localPatient.createdBy
+      );
+      setUserData(correspondingUser ?? null);
     } catch (error) {
       console.error('Error loading patient data:', error);
     } finally {
       setLoading(false);
     }
-  }, [repositories]);
+  }, [repositories, deviceOwner]);
 
   useEffect(() => {
     loadPatientData();

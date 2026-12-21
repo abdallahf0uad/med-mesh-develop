@@ -30,19 +30,32 @@ export default function MedicalRecordsScreen() {
   const requestIdRef = useRef(0);
   const loadingMoreRef = useRef(false);
 
-  // Resolve the local patient user once, then page through their records.
+  // Resolve the local patient user and their patient document once, then page
+  // through the records linked to that patient document.
   useEffect(() => {
     let cancelled = false;
     if (!repositories?.user) return;
 
     repositories.user
       .getAllUsers()
-      .then((users) => {
+      .then(async (users) => {
         if (cancelled) return;
         const patientUser = users.find((user) => user.role === 'patient') ?? null;
         setUserData(patientUser);
-        setPatientId(patientUser?._id ?? null);
+
         if (!patientUser) {
+          setPatientId(null);
+          setLoading(false);
+          return;
+        }
+
+        const localPatient = await repositories.patient.getPatientByCreatedBy(
+          patientUser.deviceId
+        );
+        if (cancelled) return;
+
+        setPatientId(localPatient?._id ?? null);
+        if (!localPatient) {
           setLoading(false);
         }
       })

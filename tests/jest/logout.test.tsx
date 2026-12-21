@@ -22,6 +22,12 @@ const mockRepositories = {
       nextCursor: null,
       hasMore: false,
     })),
+    getPatientByCreatedBy: jest.fn(async () => ({
+      _id: 'patient_a',
+      firstName: 'Sara',
+      lastName: 'Ahmad',
+      createdBy: 'dev',
+    })),
     searchPatientsPage: jest.fn(),
   },
   user: {
@@ -33,7 +39,8 @@ const mockRepositories = {
 
 jest.mock('../../src/hooks/useDatabase', () => ({
   useDatabase: () => ({
-    currentUser: { firstName: 'Ali', lastName: 'Hassan', deviceId: 'device_1' },
+    currentUser: { firstName: 'Ali', lastName: 'Hassan', deviceId: 'dev' },
+    deviceOwner: { firstName: 'Ali', lastName: 'Hassan', deviceId: 'dev' },
     repositories: mockRepositories,
     isInitialized: true,
   }),

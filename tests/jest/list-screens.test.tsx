@@ -9,17 +9,31 @@ jest.mock('../../src/hooks/useDatabase', () => {
       getPatientsPage: jest.fn(),
       searchPatientsPage: jest.fn(),
       getPatientCount: jest.fn(async () => 2),
+      getPatientByCreatedBy: jest.fn(),
     },
     user: { getAllUsers: jest.fn() },
     medicalRecord: { getRecordsByPatientPage: jest.fn() },
   };
   return {
-    useDatabase: () => ({ repositories, isInitialized: true }),
+    useDatabase: () => ({
+      repositories,
+      isInitialized: true,
+      deviceOwner: { deviceId: 'patient-device' },
+    }),
     __repos: repositories,
   };
 });
 
+jest.mock('../../src/context/AuthContext', () => ({
+  useAuth: () => ({
+    signOut: jest.fn(),
+    userId: 'user_patient',
+    role: 'patient',
+  }),
+}));
+
 import SearchPatient from '../../app/doctor/search-patient';
+import PatientDashboard from '../../app/patient';
 import MedicalRecordsScreen from '../../app/patient/medical-records';
 
 const { __repos: repos } = require('../../src/hooks/useDatabase') as any;
@@ -28,6 +42,12 @@ describe('list screens', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     repos.patient.getPatientCount.mockResolvedValue(2);
+    repos.patient.getPatientByCreatedBy.mockResolvedValue({
+      _id: 'patient_local',
+      firstName: 'Ahmad',
+      lastName: 'Ali',
+      createdBy: 'patient-device',
+    });
   });
 
   it('doctor patient search renders a row for each loaded patient', async () => {
@@ -61,7 +81,13 @@ describe('list screens', () => {
 
   it('patient medical records renders a row for each loaded record', async () => {
     repos.user.getAllUsers.mockResolvedValue([
-      { _id: 'user_patient', role: 'patient', firstName: 'Ahmad', lastName: 'Ali' },
+      {
+        _id: 'user_patient',
+        role: 'patient',
+        deviceId: 'patient-device',
+        firstName: 'Ahmad',
+        lastName: 'Ali',
+      },
     ]);
     repos.medicalRecord.getRecordsByPatientPage.mockResolvedValue({
       items: [
@@ -81,11 +107,22 @@ describe('list screens', () => {
 
     expect(await screen.findByText('Visit note')).toBeTruthy();
     expect(screen.getByText('Ahmad Ali')).toBeTruthy();
+    expect(repos.patient.getPatientByCreatedBy).toHaveBeenCalledWith('patient-device');
+    expect(repos.medicalRecord.getRecordsByPatientPage).toHaveBeenCalledWith(
+      'patient_local',
+      expect.objectContaining({ limit: 20 })
+    );
   });
 
   it('patient medical records shows the empty state', async () => {
     repos.user.getAllUsers.mockResolvedValue([
-      { _id: 'user_patient', role: 'patient', firstName: 'Ahmad', lastName: 'Ali' },
+      {
+        _id: 'user_patient',
+        role: 'patient',
+        deviceId: 'patient-device',
+        firstName: 'Ahmad',
+        lastName: 'Ali',
+      },
     ]);
     repos.medicalRecord.getRecordsByPatientPage.mockResolvedValue({
       items: [],
@@ -96,5 +133,30 @@ describe('list screens', () => {
     render(<MedicalRecordsScreen />);
 
     expect(await screen.findByText('No medical records found')).toBeTruthy();
+  });
+
+  it('patient dashboard shows the local patient even when synced patients exist', async () => {
+    repos.patient.getPatientByCreatedBy.mockResolvedValue({
+      _id: 'patient_local',
+      firstName: 'Ahmad',
+      lastName: 'Ali',
+      createdBy: 'patient-device',
+    });
+    repos.user.getAllUsers.mockResolvedValue([
+      {
+        _id: 'user_patient',
+        role: 'patient',
+        deviceId: 'patient-device',
+        firstName: 'Ahmad',
+        lastName: 'Ali',
+      },
+    ]);
+
+    render(<PatientDashboard />);
+
+    expect(await screen.findByText('Ahmad Ali')).toBeTruthy();
+    expect(screen.getByText('patient_local')).toBeTruthy();
+    expect(screen.queryByText('Unknown Patient')).toBeNull();
+    expect(repos.patient.getPatientsPage).not.toHaveBeenCalled();
   });
 });

@@ -131,6 +131,12 @@ export const DATABASE_INDEXES: DatabaseIndex[] = [
     index: { fields: ['type', 'firstName', 'lastName', 'createdAt'] }
   },
   {
+    // Resolves the single patient profile created by this device's user.
+    ddoc: 'patients',
+    name: 'patient-owner-index',
+    index: { fields: ['type', 'createdBy', 'createdAt'] }
+  },
+  {
     // Prefix search over the normalised full name.
     ddoc: 'patients',
     name: 'patient-search-index',
