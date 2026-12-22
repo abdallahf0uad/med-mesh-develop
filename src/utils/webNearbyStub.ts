@@ -15,41 +15,25 @@ export class WebNearbyConnections {
     }
   }
 
-  async startDiscovery(serviceId: string) {
-    console.log(`Starting discovery for service: ${serviceId}`);
-    // Simulate finding peers after a delay
-    setTimeout(() => {
-      this.emit('peerFound', {
-        peerId: 'web_peer_1',
-        name: 'Web Device 1',
-        endpointId: 'endpoint_1'
-      });
-    }, 2000);
+  async startDiscovery(_serviceId: string) {
+    // Web has no native peer discovery. Devices only appear once real
+    // discovery is implemented; nothing is emitted here.
   }
 
   async stopDiscovery() {
-    console.log('Stopping discovery');
+    // No-op on web.
   }
 
-  async requestConnection(peerId: string) {
-    console.log(`Requesting connection to: ${peerId}`);
+  async requestConnection(_peerId: string) {
     return true;
   }
 
-  async acceptConnection(peerId: string) {
-    console.log(`Accepting connection from: ${peerId}`);
+  async acceptConnection(_peerId: string) {
     return true;
   }
 
-  async sendPayload(peerId: string, data: any) {
-    console.log(`Sending payload to ${peerId}:`, data);
+  async sendPayload(_peerId: string, _data: any) {
     return true;
-  }
-
-  private emit(event: string, data: any) {
-    if (this.callbacks[event]) {
-      this.callbacks[event].forEach(callback => callback(data));
-    }
   }
 }
 

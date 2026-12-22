@@ -1,30 +1,73 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Fonts } from '../../constants/Fonts';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useNearbyConnection } from '../../context/NearbyConnectionContext';
+import { useAuth } from '../../src/context/AuthContext';
+import { useSync } from '../../src/hooks/useSync';
+
+// Fallback used on web, where the nearby-connection provider is not mounted.
+const useNearbyConnectionFallback = () => ({
+  nearbyPeers: [] as { peerId: string; name: string }[],
+  connectedPeer: null as { peerId: string; name: string } | null,
+  connectionStatus: 'disconnected',
+  isSyncing: false,
+  hasSynced: false,
+  connectToPeer: (_peerId: string) => {},
+  disconnect: () => {},
+  startSyncing: () => {},
+  stopSyncing: () => {},
+  setHasSynced: (_synced: boolean) => {},
+});
+
+const useConnection = Platform.OS === 'web' ? useNearbyConnectionFallback : useNearbyConnection;
 
 export default function SyncScreen() {
-  const router = useRouter();
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
+  const {
+    nearbyPeers,
+    connectedPeer,
+    connectionStatus,
+    connectToPeer,
+    disconnect,
+    hasSynced,
+    startSyncing,
+    stopSyncing,
+    setHasSynced,
+  } = useConnection();
+  const { userId } = useAuth();
+  const {
+    isSyncing: transferBusy,
+    syncError,
+    lastSyncTime,
+    syncWithPeer,
+    initializeSync,
+  } = useSync();
 
-  const handleConnect = () => {
-    setIsConnecting(true);
-    // Simulate connection process
-    setTimeout(() => {
-      setIsConnecting(false);
-      setIsConnected(true);
-      Alert.alert('Success', 'Connected to patient successfully!');
-    }, 2000);
+  useEffect(() => {
+    if (userId) {
+      void initializeSync(userId);
+    }
+  }, [userId, initializeSync]);
+
+  const handleSync = async () => {
+    if (!connectedPeer || transferBusy) return;
+    startSyncing();
+    try {
+      const completed = await syncWithPeer(connectedPeer.peerId);
+      if (completed) {
+        setHasSynced(true);
+      }
+    } finally {
+      stopSyncing();
+    }
   };
 
-  const handleDisconnect = () => {
-    setIsConnected(false);
-    Alert.alert('Disconnected', 'Connection to patient ended.');
-  };
-
-  const handleSyncData = () => {
-    Alert.alert('Data Synced', 'Your medical records have been shared with the patient.');
-  };
+  const syncStatusText = transferBusy
+    ? 'Syncing patient and medical record data...'
+    : lastSyncTime
+      ? `Last sync: ${lastSyncTime.toLocaleTimeString()}`
+      : hasSynced
+        ? 'Last sync completed'
+        : 'Not synced yet';
 
   return (
     <View style={styles.container}>
@@ -38,45 +81,86 @@ export default function SyncScreen() {
         {/* Status Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Connection Status</Text>
-          <View style={[styles.statusCard, { backgroundColor: isConnected ? '#10b981' : '#64748b' }]}>
+          <View style={[styles.statusCard, { backgroundColor: connectedPeer ? '#16A085' : '#5A7378' }]}>
             <Text style={styles.statusText}>
-              {isConnected ? 'Connected to Patient' : 'Not Connected'}
+              {connectedPeer ? `Connected to ${connectedPeer.name}` : `Not Connected (${connectionStatus})`}
             </Text>
           </View>
         </View>
 
-        {/* Connection Section */}
+        {/* Medical Record Sync Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Device Connection</Text>
+          <Text style={styles.sectionTitle}>Medical Record Sync</Text>
           <Text style={styles.description}>
-            Connect securely with your patient to share medical records and receive updates.
+            Exchange patients and medical records with the connected device. Both devices store
+            the same records locally, so the app keeps working offline afterwards.
           </Text>
-          
-          {!isConnected ? (
-            <TouchableOpacity 
-              style={[styles.actionButton, styles.connectButton]}
-              onPress={handleConnect}
-              disabled={isConnecting}
-            >
-              <Text style={styles.actionButtonText}>
-                {isConnecting ? 'Connecting...' : 'Connect to Patient'}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.connectedActions}>
-              <TouchableOpacity 
-                style={[styles.actionButton, styles.syncButton]}
-                onPress={handleSyncData}
-              >
-                <Text style={styles.actionButtonText}>Sync Medical Data</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={[styles.actionButton, styles.disconnectButton]}
-                onPress={handleDisconnect}
-              >
+          <TouchableOpacity
+            style={[
+              styles.syncNowButton,
+              (!connectedPeer || transferBusy) && styles.disabledButton,
+            ]}
+            onPress={handleSync}
+            disabled={!connectedPeer || transferBusy}
+          >
+            {transferBusy && <ActivityIndicator size="small" color="#ffffff" style={styles.syncSpinner} />}
+            <Text style={styles.actionButtonText}>
+              {transferBusy ? 'Syncing...' : 'Sync Now'}
+            </Text>
+          </TouchableOpacity>
+          <Text style={styles.syncStatusText}>{syncStatusText}</Text>
+          {syncError ? <Text style={styles.errorText}>{syncError}</Text> : null}
+        </View>
+
+        {/* Nearby Devices Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Nearby Devices</Text>
+          <Text style={styles.description}>
+            Devices running MedMesh and discoverable over the local connection are listed here.
+          </Text>
+
+          {connectedPeer && (
+            <View style={styles.connectedRow}>
+              <View style={styles.peerInfo}>
+                <Text style={styles.peerName}>{connectedPeer.name}</Text>
+                <Text style={styles.peerId}>{connectedPeer.peerId}</Text>
+              </View>
+              <TouchableOpacity style={[styles.actionButton, styles.disconnectButton]} onPress={disconnect}>
                 <Text style={styles.actionButtonText}>Disconnect</Text>
               </TouchableOpacity>
+            </View>
+          )}
+
+          {nearbyPeers.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyTitle}>No nearby devices found</Text>
+              <Text style={styles.emptySubtitle}>
+                Open MedMesh on the other device, enable Bluetooth, and keep both devices close
+                together.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.peerList}>
+              {nearbyPeers.map((peer) => {
+                const isConnected = connectedPeer?.peerId === peer.peerId;
+                return (
+                  <View key={peer.peerId} style={styles.peerRow}>
+                    <View style={styles.peerInfo}>
+                      <Text style={styles.peerName}>{peer.name}</Text>
+                      <Text style={styles.peerId}>{peer.peerId}</Text>
+                    </View>
+                    <TouchableOpacity
+                      style={[styles.actionButton, isConnected ? styles.connectedButton : styles.connectButton]}
+                      onPress={() => connectToPeer(peer.peerId)}
+                      disabled={isConnected}
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isConnected ? 'Connected' : 'Connect'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
             </View>
           )}
         </View>
@@ -85,10 +169,10 @@ export default function SyncScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>How it Works</Text>
           <View style={styles.infoList}>
-            <Text style={styles.infoItem}>• Establish secure connection with patient</Text>
-            <Text style={styles.infoItem}>• Share your medical records safely</Text>
-            <Text style={styles.infoItem}>• Receive updates and new records</Text>
-            <Text style={styles.infoItem}>• All data is encrypted and secure</Text>
+            <Text style={styles.infoItem}>• Connect to a nearby device</Text>
+            <Text style={styles.infoItem}>• Connection status is shown above</Text>
+            <Text style={styles.infoItem}>• Tap Sync Now to exchange patients and medical records</Text>
+            <Text style={styles.infoItem}>• Your password is required before this screen opens</Text>
           </View>
         </View>
       </ScrollView>
@@ -99,7 +183,7 @@ export default function SyncScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   header: {
     backgroundColor: '#ffffff',
@@ -110,32 +194,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-  },
-  backButton: {
-    backgroundColor: '#3b82f6',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12,
-    shadowColor: '#3b82f6',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  backButtonText: {
-    fontSize: 16,
-    color: '#ffffff',
-    fontWeight: '600',
+    borderBottomColor: '#D6E6E8',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   placeholder: {
     width: 80,
@@ -149,7 +214,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 20,
     marginBottom: 20,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -158,13 +223,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 16,
   },
   statusCard: {
@@ -176,48 +241,130 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#ffffff',
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
+    textAlign: 'center',
   },
   description: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     lineHeight: 20,
     marginBottom: 20,
   },
+  connectedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: '#E6F5F5',
+    marginBottom: 16,
+  },
+  peerList: {
+    gap: 12,
+  },
+  peerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#D6E6E8',
+  },
+  peerInfo: {
+    flex: 1,
+    marginRight: 12,
+  },
+  peerName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#12343B',
+    fontFamily: Fonts.system,
+    marginBottom: 4,
+  },
+  peerId: {
+    fontSize: 12,
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+  },
   actionButton: {
-    paddingVertical: 16,
-    paddingHorizontal: 24,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
     borderRadius: 8,
     alignItems: 'center',
-    marginBottom: 12,
+  },
+  syncNowButton: {
+    flexDirection: 'row',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#16A085',
+  },
+  disabledButton: {
+    backgroundColor: '#9DB4B7',
+  },
+  syncSpinner: {
+    marginRight: 8,
+  },
+  syncStatusText: {
+    fontSize: 14,
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    marginTop: 12,
+    textAlign: 'center',
+  },
+  errorText: {
+    fontSize: 14,
+    color: '#D64545',
+    fontFamily: Fonts.system,
+    marginTop: 8,
+    textAlign: 'center',
   },
   connectButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
   },
-  syncButton: {
-    backgroundColor: '#10b981',
+  connectedButton: {
+    backgroundColor: '#16A085',
   },
   disconnectButton: {
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
   },
   actionButtonText: {
-    fontSize: 16,
+    fontSize: 14,
     color: '#ffffff',
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
-  connectedActions: {
-    gap: 8,
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: 12,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    textAlign: 'center',
+    lineHeight: 20,
   },
   infoList: {
     gap: 8,
   },
   infoItem: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     lineHeight: 20,
   },
 });
-

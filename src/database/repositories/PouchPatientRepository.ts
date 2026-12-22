@@ -1,9 +1,46 @@
 import { StorageService } from '../services/StorageService';
-import { PatientDocument } from '../types/pouchdb';
+import {
+  PatientDocument,
+  PageOptions,
+  PagedResult,
+} from '../types/pouchdb';
 import { Patient } from '../types';
+import {
+  buildPatientSearchName,
+  normalizeSearchText,
+} from '../../utils/patientSearch';
+import { toIsoDateString } from '../../utils/dates';
+
+const FALLBACK_CURSOR_PREFIX = 'fallback:';
+
+/**
+ * Matches the legacy full-text behaviour (last name, middle name and patient
+ * identifiers) that a `searchName` prefix query cannot express.
+ */
+function matchesPatientSearch(
+  patient: PatientDocument,
+  normalizedQuery: string
+): boolean {
+  const values = [
+    patient.searchName,
+    `${patient.firstName} ${patient.middleName ?? ''} ${patient.lastName}`,
+    ...(patient.patientIdentifiers ?? []).map((identifier) => identifier.value),
+  ];
+
+  return values.some((value) =>
+    normalizeSearchText(value ?? '').includes(normalizedQuery)
+  );
+}
 
 export class PouchPatientRepository {
   private storage: StorageService;
+
+  /**
+   * Cached fallback matches so paging through non-prefix searches does not
+   * rescan the patient collection on every page.
+   */
+  private fallbackMatches: { query: string; matches: PatientDocument[] } | null =
+    null;
 
   constructor() {
     this.storage = StorageService.getInstance();
@@ -12,7 +49,7 @@ export class PouchPatientRepository {
   
   async getPatientRecordCount(patientId: string): Promise<number> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       
       const records = await storage.findDocuments(
         { 
@@ -30,7 +67,7 @@ export class PouchPatientRepository {
 
   async addPatientIdentifier(patientId: string, identifier: { type: string; value: string }): Promise<PatientDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const patient = await storage.getDocument<PatientDocument>(patientId);
       
       if (!patient) {
@@ -64,7 +101,7 @@ export class PouchPatientRepository {
 
   async removePatientIdentifier(patientId: string, identifierType: string, identifierValue: string): Promise<PatientDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const patient = await storage.getDocument<PatientDocument>(patientId);
       
       if (!patient) {
@@ -127,12 +164,23 @@ export class PouchPatientRepository {
 
   private async createPatientPouch(patientData: Omit<PatientDocument, '_id' | '_rev' | 'type' | 'createdAt' | 'updatedAt' | 'contentHash' | 'recordCount'>): Promise<PatientDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
+      this.fallbackMatches = null;
+
+      // Store a date-only ISO string: a raw Date serialises with a UTC
+      // offset and can shift the calendar day when read back on a device.
+      const normalisedPatientData = patientData.dateOfBirth
+        ? {
+            ...patientData,
+            dateOfBirth: toIsoDateString(patientData.dateOfBirth) as any,
+          }
+        : patientData;
 
       return await storage.createDocument({
         type: 'patient',
         recordCount: 0,
-        ...patientData,
+        ...normalisedPatientData,
+        searchName: buildPatientSearchName(normalisedPatientData),
       });
     } catch (error) {
       console.error('Failed to create patient:', error);
@@ -152,11 +200,33 @@ export class PouchPatientRepository {
 
   private async getPatientPouch(id: string): Promise<PatientDocument | null> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       return await storage.getDocument<PatientDocument>(id);
     } catch (error) {
       console.error('Failed to get patient:', error);
       throw new Error('Failed to get patient');
+    }
+  }
+
+  /**
+   * Returns the patient profile owned by a device. Synced patient documents
+   * from other devices must never replace the local patient's profile.
+   */
+  async getPatientByCreatedBy(createdBy: string): Promise<PatientDocument | null> {
+    if (!createdBy) return null;
+
+    try {
+      const page = await this.storage.findDocumentsPage<PatientDocument>(
+        { type: 'patient', createdBy },
+        {
+          limit: 1,
+          useIndex: ['patients', 'patient-owner-index'],
+        }
+      );
+      return page.docs[0] ?? null;
+    } catch (error) {
+      console.error('Failed to get patient by owner:', error);
+      throw new Error('Failed to get patient by owner');
     }
   }
 
@@ -170,7 +240,7 @@ export class PouchPatientRepository {
 
   private async getAllPatientsPouch(): Promise<PatientDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const patients = await storage.findDocuments<PatientDocument>(
         { type: 'patient' }
       );
@@ -193,7 +263,8 @@ export class PouchPatientRepository {
 
   private async updatePatientPouch(id: string, updates: Partial<PatientDocument>): Promise<PatientDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
+      this.fallbackMatches = null;
 
       // Create new version instead of updating existing one
       const existingPatient = await storage.getDocument<PatientDocument>(id);
@@ -207,6 +278,15 @@ export class PouchPatientRepository {
         updatedAt: new Date(),
       };
 
+      // Keep the search key in sync when the name changes.
+      if (
+        updates.firstName !== undefined ||
+        updates.middleName !== undefined ||
+        updates.lastName !== undefined
+      ) {
+        updatedPatient.searchName = buildPatientSearchName(updatedPatient);
+      }
+
       const result = await storage.updateDocument(id, updatedPatient);
       return result;
     } catch (error) {
@@ -217,7 +297,8 @@ export class PouchPatientRepository {
 
   async deletePatient(id: string): Promise<boolean> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
+      this.fallbackMatches = null;
 
       // Check if patient has any medical records
       const records = await storage.findDocuments(
@@ -250,7 +331,7 @@ export class PouchPatientRepository {
 
   private async searchPatientsPouch(query: string): Promise<PatientDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       // Search by name or patient identifiers
       const searchRegex = new RegExp(query, 'i');
@@ -275,9 +356,122 @@ export class PouchPatientRepository {
     }
   }
 
+  /**
+   * Returns one page of patients ordered by document id. Only the requested
+   * page is read; the screen keeps the pages it already showed.
+   */
+  async getPatientsPage(options: PageOptions = {}): Promise<PagedResult<PatientDocument>> {
+    try {
+      const page = await this.storage.getAllDocsPage<PatientDocument>({
+        prefix: 'patient_',
+        limit: options.limit ?? 20,
+        startAfterId: options.cursor ?? null,
+      });
+
+      return {
+        items: page.docs,
+        nextCursor: page.lastId,
+        hasMore: page.hasMore && !!page.lastId,
+      };
+    } catch (error) {
+      console.error('Failed to get patients page:', error);
+      throw new Error('Failed to get patients page');
+    }
+  }
+
+  /**
+   * Index-backed name search. `searchName` is a normalised full name, so the
+   * `$gte`/`$lt` range is a prefix match served by `patient-search-index`.
+   */
+  async searchPatientsPage(
+    query: string,
+    options: PageOptions = {}
+  ): Promise<PagedResult<PatientDocument>> {
+    const normalized = normalizeSearchText(query);
+    if (!normalized) {
+      return this.getPatientsPage(options);
+    }
+
+    const limit = options.limit ?? 20;
+    const cursor = options.cursor ?? null;
+
+    try {
+      if (cursor?.startsWith(FALLBACK_CURSOR_PREFIX)) {
+        return this.getFallbackSearchPage(query, normalized, cursor, limit);
+      }
+
+      const page = await this.storage.findDocumentsPage<PatientDocument>(
+        {
+          type: 'patient',
+          searchName: {
+            $gte: normalized,
+            $lt: `${normalized}\ufff0`,
+          },
+        },
+        {
+          limit,
+          bookmark: cursor,
+          // PouchDB-find cannot combine a range selector with `sort` on a
+          // non-leading index field. The index already returns searchName
+          // order, which is what we want here.
+          useIndex: ['patients', 'patient-search-index'],
+        }
+      );
+
+      if (page.docs.length > 0 || cursor) {
+        return {
+          items: page.docs,
+          nextCursor: page.bookmark,
+          hasMore: page.hasMore && !!page.bookmark,
+        };
+      }
+
+      // The prefix query only covers first/middle/full names. Fall back to the
+      // legacy substring search so last names and identifiers keep matching.
+      return this.getFallbackSearchPage(query, normalized, null, limit);
+    } catch (error) {
+      console.error('Failed to search patients page:', error);
+      throw new Error('Failed to search patients page');
+    }
+  }
+
+  private async getFallbackSearchPage(
+    query: string,
+    normalized: string,
+    cursor: string | null,
+    limit: number
+  ): Promise<PagedResult<PatientDocument>> {
+    if (!this.fallbackMatches || this.fallbackMatches.query !== normalized) {
+      const patients = await this.storage.findDocuments<PatientDocument>(
+        { type: 'patient' },
+        { limit: 10000 }
+      );
+
+      this.fallbackMatches = {
+        query: normalized,
+        matches: patients.filter((patient) =>
+          matchesPatientSearch(patient, normalized)
+        ),
+      };
+    }
+
+    const matches = this.fallbackMatches.matches;
+    const offset = cursor
+      ? Number(cursor.slice(FALLBACK_CURSOR_PREFIX.length)) || 0
+      : 0;
+    const nextOffset = offset + limit;
+    const hasMore = nextOffset < matches.length;
+
+    return {
+      items: matches.slice(offset, nextOffset),
+      nextCursor: hasMore ? `${FALLBACK_CURSOR_PREFIX}${nextOffset}` : null,
+      hasMore,
+    };
+  }
+
   async getPatientCount(): Promise<number> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       // Get all patient documents - this will be subject to PouchDB's default limit
       // but we're using it specifically for counting purposes

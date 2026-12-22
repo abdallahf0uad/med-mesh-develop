@@ -297,6 +297,14 @@ class TestRunner {
       console.log(`⏱️ Total duration: ${(totalDuration / 1000).toFixed(2)}s`);
       console.log(`📊 Reports saved to: ${this.config.reporting.outputDir}`);
 
+      // Fail the process when any test failed so CI and `npm test` surface it.
+      if (this.failedTests > 0) {
+        console.error(
+          `\n❌ ${this.failedTests} test(s) failed (${this.passedTests} passed). See the report above.`
+        );
+        process.exit(1);
+      }
+
     } catch (error) {
       console.error('\n💥 Test suite execution failed:', error.message);
 

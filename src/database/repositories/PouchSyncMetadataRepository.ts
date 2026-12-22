@@ -1,7 +1,7 @@
 import { StorageService } from '../services/StorageService';
 import { SyncMetadataDocument, SyncMetadataRepository as SyncMetadataRepositoryInterface } from '../types/pouchdb';
 import { SyncMetadata, SyncMetadataRepository as StandardSyncMetadataRepository } from '../types';
-import { generateDocumentId } from '../types/pouchdb';
+import { generateContentHash, generateDocumentId } from '../../utils/contentHash';
 
 export class PouchSyncMetadataRepository implements StandardSyncMetadataRepository {
   private storage: StorageService;
@@ -26,7 +26,7 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
   async updateSyncStatus(recordId: string, status: string, targetDevice?: string): Promise<boolean> {
     try {
       // Find the metadata document for this record
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const metadataDocs = await storage.findDocuments<SyncMetadataDocument>({
         type: 'sync_metadata',
         syncedRecords: recordId
@@ -74,9 +74,10 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
     syncStatus: 'pending' | 'in_progress' | 'completed' | 'failed' = 'pending'
   ): Promise<SyncMetadataDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
-      const syncSessionId = generateDocumentId('sync_session');
+      const sessionToken = await generateContentHash({ type: 'sync_session', timestamp: Date.now() });
+      const syncSessionId = generateDocumentId('sync_session', sessionToken);
       const metadataDoc = await storage.createDocument({
         type: 'sync_metadata',
         syncSessionId,
@@ -96,7 +97,7 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
 
   async getMetadataBySession(sessionId: string): Promise<SyncMetadataDocument | null> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const metadataDocs = await storage.findDocuments<SyncMetadataDocument>({
         type: 'sync_metadata',
         syncSessionId: sessionId
@@ -111,7 +112,7 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
 
   async getAllMetadata(): Promise<SyncMetadataDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const metadata = await storage.findDocuments<SyncMetadataDocument>(
         { type: 'sync_metadata' }
       );
@@ -125,7 +126,7 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
 
   async getUnsyncedItemsPouch(): Promise<SyncMetadataDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const metadata = await storage.findDocuments<SyncMetadataDocument>({
         type: 'sync_metadata',
         syncStatus: 'pending'
@@ -140,7 +141,7 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
 
   async getItemsByDevice(targetDeviceId: string): Promise<SyncMetadataDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const metadata = await storage.findDocuments<SyncMetadataDocument>({
         type: 'sync_metadata',
         targetDeviceId
@@ -159,7 +160,7 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
     errorDetails?: string
   ): Promise<SyncMetadataDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       const updatedMetadata = await storage.updateDocument(sessionId, {
         syncStatus: status,
@@ -178,7 +179,7 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
   async markItemSyncedPouch(recordId: string, targetDevice: string): Promise<boolean> {
     try {
       // Find the metadata document for this record
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const metadataDocs = await storage.findDocuments<SyncMetadataDocument>({
         type: 'sync_metadata',
         syncedRecords: recordId,
@@ -204,7 +205,7 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
 
   async deleteMetadata(sessionId: string): Promise<boolean> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       return await storage.deleteDocument(sessionId);
     } catch (error) {
       console.error('Failed to delete sync metadata:', error);
@@ -245,7 +246,7 @@ export class PouchSyncMetadataRepository implements StandardSyncMetadataReposito
 
   async cleanupOldMetadata(daysToKeep: number = 30): Promise<number> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - daysToKeep);
 

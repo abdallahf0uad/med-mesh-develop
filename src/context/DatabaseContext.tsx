@@ -1,7 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { StorageService } from '../database/services/StorageService';
 import { PouchUserRepository, PouchPatientRepository, PouchMedicalRecordRepository } from '../database/repositories';
-import { UserDocument } from '../database/types/pouchdb';
 import { User } from '../database/types';
 
 interface DatabaseContextProps {
@@ -42,7 +41,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [patientRepository, setPatientRepository] = useState<PouchPatientRepository | null>(null);
   const [medicalRecordRepository, setMedicalRecordRepository] = useState<PouchMedicalRecordRepository | null>(null);
 
-  const initializeDatabase = async () => {
+  const initializeDatabase = useCallback(async () => {
     try {
       setIsInitializing(true);
       setError(null);
@@ -52,7 +51,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       await storageService.initialize();
 
       console.log(`Database initialized successfully using ${storageService.getPlatform()} storage`);
-      
+
       // Create repositories after database is initialized
       const userRepo = new PouchUserRepository();
       const patientRepo = new PouchPatientRepository();
@@ -60,13 +59,13 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setUserRepository(userRepo);
       setPatientRepository(patientRepo);
       setMedicalRecordRepository(medicalRecordRepo);
-      
+
       // Check if device is already setup
       const owner = await userRepo.getDeviceUser();
       setDeviceOwner(owner);
       setIsDeviceSetup(owner !== null);
       setCurrentUser(owner);
-      
+
       setIsInitialized(true);
       console.log('Database context initialized successfully');
     } catch (err) {
@@ -75,9 +74,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } finally {
       setIsInitializing(false);
     }
-  };
+  }, []);
 
-  const refreshCurrentUser = async () => {
+  const refreshCurrentUser = useCallback(async () => {
     if (!userRepository) return;
 
     try {
@@ -88,28 +87,48 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (err) {
       console.error('Failed to refresh current user:', err);
     }
-  };
+  }, [userRepository]);
 
   useEffect(() => {
     initializeDatabase();
-  }, []);
+  }, [initializeDatabase]);
 
-  const value: DatabaseContextProps = {
-    isInitialized,
-    isInitializing,
-    error,
-    currentUser,
-    deviceOwner,
-    isDeviceSetup,
-    initializeDatabase,
-    setCurrentUser,
-    refreshCurrentUser,
-    repositories: {
-      user: userRepository || new PouchUserRepository(),
-      patient: patientRepository || new PouchPatientRepository(),
-      medicalRecord: medicalRecordRepository || new PouchMedicalRecordRepository(),
-    },
-  };
+  // Created once per repository instance so consumers never see a new object
+  // on unrelated renders.
+  const repositories = useMemo(
+    () => ({
+      user: userRepository ?? new PouchUserRepository(),
+      patient: patientRepository ?? new PouchPatientRepository(),
+      medicalRecord: medicalRecordRepository ?? new PouchMedicalRecordRepository(),
+    }),
+    [userRepository, patientRepository, medicalRecordRepository]
+  );
+
+  const value = useMemo<DatabaseContextProps>(
+    () => ({
+      isInitialized,
+      isInitializing,
+      error,
+      currentUser,
+      deviceOwner,
+      isDeviceSetup,
+      initializeDatabase,
+      setCurrentUser,
+      refreshCurrentUser,
+      repositories,
+    }),
+    [
+      isInitialized,
+      isInitializing,
+      error,
+      currentUser,
+      deviceOwner,
+      isDeviceSetup,
+      initializeDatabase,
+      refreshCurrentUser,
+      repositories,
+    ]
+  );
 
   return (
     <DatabaseContext.Provider value={value}>

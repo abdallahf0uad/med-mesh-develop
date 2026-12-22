@@ -2,7 +2,12 @@
 
 ## Executive Summary
 
-This document provides a comprehensive analysis of storage backend unification options for the MedMesh application. Based on current architecture analysis and evaluation of five proposed approaches, we recommend **Option 1: Unified IndexedDB with Polyfill** as the optimal choice for development-phase implementation, with performance validation against the current dual-backend approach.
+**Implemented decision (PROMPT 2):** MedMesh now uses **PouchDB as the single storage backend on all platforms**.
+
+- **Web:** PouchDB with the **IndexedDB** adapter.
+- **React Native (iOS / Android):** PouchDB with the **AsyncStorage** adapter.
+
+`StorageService` is the single entry point used by the app, repositories and sync layer; the previous `MMKVStorageService` / `UnifiedStorageService` backends have been removed and `react-native-mmkv` was dropped from the dependencies. Content hashing is unified in `src/utils/contentHash.ts` (SHA-256 over canonical serialisation). This document retains the historical analysis of the five unification options considered during the design phase.
 
 ## Current Architecture Analysis
 
@@ -448,27 +453,25 @@ npm uninstall pouchdb-adapter-react-native-sqlite react-native-sqlite-storage
 
 ## Final Recommendation
 
-**Primary Choice: Option 1 (Unified IndexedDB with Polyfill)**
+**Implemented Choice: Unified PouchDB Backend (PROMPT 2)**
 
 **Key Advantages:**
-- Highest overall score in decision framework
-- Addresses the core problem of storage confusion
-- Minimal implementation risk
-- Provides clear benefits for development workflow
-- Reduces bundle size and complexity
+- Single backend across all platforms (IndexedDB on web, AsyncStorage on native)
+- Removes the MMKV / PouchDB dual-backend complexity for good
+- Keeps the PouchDB feature set (find plugin, sync, indexing)
+- Content hashing unified on SHA-256 for cross-platform determinism
 
-**Implementation Priority: HIGH**
-- Low effort, high impact improvement
-- Clears up architectural confusion
-- Enables better development experience
-- Sets foundation for future optimizations
+**Implementation Priority: DONE**
+- Storage unification completed
+- Content hash unification completed
+- Documentation updated accordingly
 
 **Next Steps:**
 1. Review this analysis with the team
 2. Approve recommended approach
 3. Plan implementation sprint
 4. Execute performance validation
-5. Implement unified IndexedDB approach
+5. ~~Implement unified IndexedDB approach~~ (superseded by the PouchDB decision)
 
 ---
 

@@ -5,7 +5,6 @@ import { getNearbyConnections } from '../src/utils/webNearbyStub';
 export interface NearbyConnectionManagerRef {
   connectToPeer: (peerId: string) => void;
   disconnect: () => void;
-  sendTestMessage: () => void;
 }
 
 const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
@@ -24,12 +23,8 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
 
       const startOperation = async () => {
         try {
-          console.log('Starting web nearby connections simulation...');
-          // Simulate web discovery
           await nearbyConnections.startDiscovery('Peer-Device');
-          console.log('Web discovery started');
           stopOperation = () => {
-            console.log('Stopping web discovery...');
             nearbyConnections.stopDiscovery();
           };
         } catch (error) {
@@ -67,12 +62,8 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       nearbyConnections.on('disconnected', onDisconnected);
       listeners.push(() => nearbyConnections.off('disconnected', onDisconnected));
 
-      const onTextReceived = ({ peerId, text }: { peerId: string; text: string }) => {
-        console.log(`Web message from ${peerId}: ${text}`);
-        // Simulate sync notification
-        setTimeout(() => {
-          alert('Synced: your devices are now synced.');
-        }, 1000);
+      const onTextReceived = ({ peerId }: { peerId: string; text: string }) => {
+        console.log(`Web message received from ${peerId}`);
       };
       nearbyConnections.on('textReceived', onTextReceived);
       listeners.push(() => nearbyConnections.off('textReceived', onTextReceived));
@@ -117,23 +108,6 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
       }
     };
 
-    const sendTestMessage = async () => {
-      if (!connectedPeerId) {
-        console.log('Not connected.');
-        return;
-      }
-      try {
-        const randomString = Math.random().toString(36).substring(2, 8);
-        await nearbyConnections.sendPayload(connectedPeerId, {
-          type: 'text',
-          data: `Test message: ${randomString}`
-        });
-        console.log('Web test message sent');
-      } catch (err) {
-        console.error('Web send error:', err);
-      }
-    };
-
     const disconnect = async () => {
       if (connectedPeerId) {
         try {
@@ -149,7 +123,6 @@ const NearbyConnectionManager = forwardRef<NearbyConnectionManagerRef, {}>(
     useImperativeHandle(ref, () => ({
       connectToPeer,
       disconnect,
-      sendTestMessage,
     }));
 
     return null; // This component will have no UI

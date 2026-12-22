@@ -52,7 +52,9 @@
         {
           "disableForWeb": true
         }
-      ]
+      ],
+      "expo-secure-store",
+      "./scripts/with-android-cleartext-loopback.js"
     ],
     "experiments": {
       "typedRoutes": true

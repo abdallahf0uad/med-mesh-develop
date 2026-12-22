@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-This roadmap provides a detailed implementation plan for unifying the MedMesh storage backend using IndexedDB across all platforms. The strategy is based on the comprehensive analysis in `STORAGE_UNIFICATION_ANALYSIS.md` and includes specific steps, timelines, risk mitigation, and success criteria.
+**Implemented decision (PROMPT 2):** the MedMesh storage backend is now unified on **PouchDB** across all platforms - IndexedDB on web and AsyncStorage on React Native. The plan below describes the original IndexedDB-based roadmap; the executed implementation superseded it with the PouchDB approach (see `STORAGE_UNIFICATION_ANALYSIS.md`). The strategy was based on the comprehensive analysis in `STORAGE_UNIFICATION_ANALYSIS.md` and included specific steps, timelines, risk mitigation, and success criteria.
 
 ## Current State Assessment
 
@@ -706,7 +706,7 @@ export class StorageMonitoringDashboard {
 
 ## Conclusion
 
-This implementation roadmap provides a comprehensive, low-risk approach to unifying the MedMesh storage backend using IndexedDB. The key benefits include:
+The executed approach unified the MedMesh storage backend on **PouchDB** (IndexedDB on web, AsyncStorage on React Native) with a single content hash implementation (SHA-256, canonical serialisation). The key benefits include:
 
 - **Simplified Architecture**: Single storage backend across all platforms
 - **Bundle Size Reduction**: Remove unused SQLite dependencies

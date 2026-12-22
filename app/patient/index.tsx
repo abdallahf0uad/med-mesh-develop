@@ -1,47 +1,57 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, ActivityIndicator } from 'react-native';
+import { Fonts } from '../../constants/Fonts';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, TouchableOpacity, View, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PouchPatientRepository, PouchUserRepository } from '../../src/database/repositories';
+import { useDatabase } from '../../src/hooks/useDatabase';
+import { useAuth } from '../../src/context/AuthContext';
 import { PatientDocument, UserDocument } from '../../src/database/types/pouchdb';
+import { scaleSize, useResponsive } from '../../src/utils/responsive';
+import { formatDate } from '../../src/utils/dates';
 
 export default function PatientDashboard() {
   const router = useRouter();
+  const { signOut } = useAuth();
+  const { repositories, deviceOwner } = useDatabase();
+  const { scale } = useResponsive();
   const [patientData, setPatientData] = useState<PatientDocument | null>(null);
   const [userData, setUserData] = useState<UserDocument | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Load patient data on component mount
-  useEffect(() => {
-    loadPatientData();
-  }, []);
-
-  const loadPatientData = async () => {
+  // Load the patient profile owned by this device's user. Synced patients
+  // from other devices are stored locally too, so taking the first patient
+  // would show a doctor's patient instead of the signed-in patient.
+  const loadPatientData = useCallback(async () => {
+    if (!repositories) return;
     try {
-      const patientRepo = new PouchPatientRepository();
-      const userRepo = new PouchUserRepository();
+      const localPatient = deviceOwner
+        ? await repositories.patient.getPatientByCreatedBy(deviceOwner.deviceId)
+        : null;
 
-      // For now, we'll get the first patient (in a real app, this would be the logged-in user)
-      const patients = await patientRepo.getAllPatients();
-      const users = await userRepo.getAllUsers();
-
-      if (patients.length > 0) {
-        setPatientData(patients[0] as unknown as PatientDocument);
-
-        // Find corresponding user record
-        const correspondingUser = users.find(user =>
-          user.role === 'patient' &&
-          user.deviceId === patients[0].createdBy
-        );
-        if (correspondingUser) {
-          setUserData(correspondingUser);
-        }
+      if (!localPatient) {
+        setPatientData(null);
+        setUserData(null);
+        return;
       }
+
+      setPatientData(localPatient);
+
+      // Find corresponding user record
+      const users = await repositories.user.getAllUsers();
+      const correspondingUser = users.find(user =>
+        user.role === 'patient' &&
+        user.deviceId === localPatient.createdBy
+      );
+      setUserData(correspondingUser ?? null);
     } catch (error) {
       console.error('Error loading patient data:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [repositories, deviceOwner]);
+
+  useEffect(() => {
+    loadPatientData();
+  }, [loadPatientData]);
 
   const getFullName = (user: UserDocument | null) => {
     if (!user) return 'Unknown Patient';
@@ -54,24 +64,48 @@ export default function PatientDashboard() {
     router.push('/main-access');
   };
 
+  const handleLogout = () => {
+    Alert.alert(
+      'Log Out',
+      'You will need your password to sign in again.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: () => {
+            signOut();
+            router.replace('/onboarding');
+          },
+        },
+      ]
+    );
+  };
+
   const dashboardItems = [
     {
       title: 'View Medical Records',
       subtitle: 'Access your complete medical history',
       action: () => router.push('/patient/medical-records'),
-      color: '#3b82f6'
+      color: '#0F8B8D'
     },
     {
       title: 'Sync with Doctor',
       subtitle: 'Connect and share data with healthcare provider',
       action: () => router.push('/sync'),
-      color: '#3b82f6'
+      color: '#0F8B8D'
     },
     {
       title: 'Profile Settings',
       subtitle: 'Manage your personal information',
       action: () => router.push('/patient/profile-settings'),
-      color: '#3b82f6'
+      color: '#0F8B8D'
+    },
+    {
+      title: 'Log Out',
+      subtitle: 'Sign out of this device',
+      action: handleLogout,
+      color: '#D64545'
     }
   ];
 
@@ -79,7 +113,7 @@ export default function PatientDashboard() {
     <View style={styles.container}>
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <View style={styles.headerContent}>
           </View>
         </View>
@@ -100,7 +134,7 @@ export default function PatientDashboard() {
               <Text style={styles.patientId}>{patientData._id}</Text>
               {patientData.dateOfBirth && (
                 <Text style={styles.patientDob}>
-                  DOB: {new Date(patientData.dateOfBirth).toLocaleDateString()}
+                  DOB: {formatDate(patientData.dateOfBirth)}
                 </Text>
               )}
             </View>
@@ -140,7 +174,7 @@ export default function PatientDashboard() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   scrollView: {
     flex: 1,
@@ -150,8 +184,8 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
     paddingHorizontal: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    shadowColor: '#000000',
+    borderBottomColor: '#D6E6E8',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -166,14 +200,14 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   patientInfoSection: {
@@ -182,10 +216,10 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   patientInfoCard: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     borderRadius: 16,
     padding: 20,
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -194,13 +228,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#3b82f6',
+    borderColor: '#0F8B8D',
     alignItems: 'center',
   },
   patientNameLabel: {
     fontSize: 14,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     marginBottom: 4,
     textAlign: 'center',
     opacity: 0.9,
@@ -209,13 +243,13 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   patientIdLabel: {
     fontSize: 14,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     marginBottom: 4,
     marginTop: 12,
     textAlign: 'center',
@@ -224,14 +258,14 @@ const styles = StyleSheet.create({
   patientId: {
     fontSize: 16,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     textAlign: 'center',
     fontWeight: 'bold',
   },
   patientDob: {
     fontSize: 14,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     textAlign: 'center',
     marginTop: 8,
     opacity: 0.9,
@@ -239,7 +273,7 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 16,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     textAlign: 'center',
     marginTop: 12,
     opacity: 0.9,
@@ -254,7 +288,7 @@ const styles = StyleSheet.create({
     padding: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -263,7 +297,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   cardIndicator: {
     width: 4,
@@ -277,14 +311,14 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   cardSubtitle: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
   },
   cardArrow: {
     width: 24,
@@ -294,7 +328,7 @@ const styles = StyleSheet.create({
   },
   arrowText: {
     fontSize: 16,
-    color: '#64748b',
+    color: '#5A7378',
     fontWeight: 'bold',
   },
   statsSection: {
@@ -304,8 +338,8 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 16,
   },
   statsContainer: {
@@ -318,7 +352,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 16,
     alignItems: 'center',
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -327,18 +361,18 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   statNumber: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
   },
   statLabel: {
     fontSize: 14,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     marginTop: 4,
   },
 });

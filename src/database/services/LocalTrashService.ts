@@ -7,41 +7,55 @@ type TrashItem<T> = {
 };
 
 interface KeyValueStore {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
 }
 
 class InMemoryStore implements KeyValueStore {
   private data = new Map<string, string>();
 
-  getItem(key: string): string | null {
+  async getItem(key: string): Promise<string | null> {
     return this.data.get(key) ?? null;
   }
 
-  setItem(key: string, value: string): void {
+  async setItem(key: string, value: string): Promise<void> {
     this.data.set(key, value);
   }
 
-  removeItem(key: string): void {
+  async removeItem(key: string): Promise<void> {
     this.data.delete(key);
   }
 }
 
 function createStore(): KeyValueStore {
   if (typeof window !== 'undefined' && window.localStorage) {
-    return window.localStorage;
+    const storage = window.localStorage;
+    return {
+      getItem: (key: string) => Promise.resolve(storage.getItem(key)),
+      setItem: (key: string, value: string) => {
+        storage.setItem(key, value);
+        return Promise.resolve();
+      },
+      removeItem: (key: string) => {
+        storage.removeItem(key);
+        return Promise.resolve();
+      },
+    };
   }
 
+  // React Native: AsyncStorage is the persistence engine used by the unified
+  // PouchDB backend, so the trash service reuses it instead of a separate store.
   try {
-    // Dynamically load MMKV for React Native
-    const mmkvModule = require('react-native-mmkv');
-    if (mmkvModule?.MMKV) {
-      const mmkv = new mmkvModule.MMKV();
+    // Dynamically require AsyncStorage for React Native
+    const AsyncStorageModule = require('@react-native-async-storage/async-storage');
+    const storage: any = AsyncStorageModule?.default ?? AsyncStorageModule;
+
+    if (storage && typeof storage.getItem === 'function') {
       return {
-        getItem: (key: string) => mmkv.getString(key) ?? null,
-        setItem: (key: string, value: string) => mmkv.set(key, value),
-        removeItem: (key: string) => mmkv.delete(key),
+        getItem: (key: string) => Promise.resolve(storage.getItem(key)),
+        setItem: (key: string, value: string) => storage.setItem(key, value).then(() => undefined),
+        removeItem: (key: string) => storage.removeItem(key).then(() => undefined),
       };
     }
   } catch {
@@ -67,44 +81,44 @@ export class LocalTrashService {
     return LocalTrashService.instance;
   }
 
-  addMedicalRecord(record: MedicalRecordDocument): void {
-    const items = this.getMedicalRecordItems();
+  async addMedicalRecord(record: MedicalRecordDocument): Promise<void> {
+    const items = await this.getMedicalRecordItems();
     items[record._id] = {
       id: record._id,
       deletedAt: new Date().toISOString(),
       record,
     };
-    this.saveMedicalRecordItems(items);
+    await this.saveMedicalRecordItems(items);
   }
 
-  restoreMedicalRecord(id: string): MedicalRecordDocument | null {
-    const items = this.getMedicalRecordItems();
+  async restoreMedicalRecord(id: string): Promise<MedicalRecordDocument | null> {
+    const items = await this.getMedicalRecordItems();
     const item = items[id];
     if (!item) {
       return null;
     }
 
     delete items[id];
-    this.saveMedicalRecordItems(items);
+    await this.saveMedicalRecordItems(items);
     return item.record;
   }
 
-  removeMedicalRecord(id: string): void {
-    const items = this.getMedicalRecordItems();
+  async removeMedicalRecord(id: string): Promise<void> {
+    const items = await this.getMedicalRecordItems();
     if (!items[id]) {
       return;
     }
     delete items[id];
-    this.saveMedicalRecordItems(items);
+    await this.saveMedicalRecordItems(items);
   }
 
-  listMedicalRecords(): TrashItem<MedicalRecordDocument>[] {
-    const items = this.getMedicalRecordItems();
+  async listMedicalRecords(): Promise<TrashItem<MedicalRecordDocument>[]> {
+    const items = await this.getMedicalRecordItems();
     return Object.values(items);
   }
 
-  private getMedicalRecordItems(): Record<string, TrashItem<MedicalRecordDocument>> {
-    const raw = this.store.getItem(this.medicalRecordKey);
+  private async getMedicalRecordItems(): Promise<Record<string, TrashItem<MedicalRecordDocument>>> {
+    const raw = await this.store.getItem(this.medicalRecordKey);
     if (!raw) {
       return {};
     }
@@ -116,8 +130,8 @@ export class LocalTrashService {
     }
   }
 
-  private saveMedicalRecordItems(items: Record<string, TrashItem<MedicalRecordDocument>>): void {
-    this.store.setItem(this.medicalRecordKey, JSON.stringify(items));
+  private async saveMedicalRecordItems(items: Record<string, TrashItem<MedicalRecordDocument>>): Promise<void> {
+    await this.store.setItem(this.medicalRecordKey, JSON.stringify(items));
   }
 }
 

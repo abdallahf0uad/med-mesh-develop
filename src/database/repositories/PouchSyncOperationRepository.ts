@@ -100,7 +100,7 @@ export class PouchSyncOperationRepository implements StandardSyncOperationReposi
     reason?: string
   ): Promise<SyncOperationDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       const affectedRecords = recordIds.map(recordId => ({
         recordId,
@@ -133,7 +133,7 @@ export class PouchSyncOperationRepository implements StandardSyncOperationReposi
     reason?: string
   ): Promise<SyncOperationDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       const affectedRecords = recordIds.map(recordId => ({
         recordId,
@@ -160,7 +160,7 @@ export class PouchSyncOperationRepository implements StandardSyncOperationReposi
 
   async getOperationPouch(id: string): Promise<SyncOperationDocument | null> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       return await storage.getDocument<SyncOperationDocument>(id);
     } catch (error) {
       console.error('Failed to get sync operation:', error);
@@ -170,7 +170,7 @@ export class PouchSyncOperationRepository implements StandardSyncOperationReposi
 
   async getAllOperations(): Promise<SyncOperationDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const operations = await storage.findDocuments<SyncOperationDocument>(
         { type: 'sync_operation' }
       );
@@ -184,7 +184,7 @@ export class PouchSyncOperationRepository implements StandardSyncOperationReposi
 
   async getUnsyncedOperationsPouch(): Promise<SyncOperationDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const operations = await storage.findDocuments<SyncOperationDocument>({
         type: 'sync_operation',
         status: 'pending'
@@ -199,7 +199,7 @@ export class PouchSyncOperationRepository implements StandardSyncOperationReposi
 
   async updateOperationStatus(id: string, status: 'pending' | 'in_progress' | 'completed' | 'failed', errorDetails?: string): Promise<SyncOperationDocument> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
 
       const updatedOperation = await storage.updateDocument(id, {
         status,
@@ -226,7 +226,7 @@ export class PouchSyncOperationRepository implements StandardSyncOperationReposi
 
   async deleteOperation(id: string): Promise<boolean> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       return await storage.deleteDocument(id);
     } catch (error) {
       console.error('Failed to delete sync operation:', error);
@@ -236,7 +236,7 @@ export class PouchSyncOperationRepository implements StandardSyncOperationReposi
 
   async getOperationsByPatient(patientId: string): Promise<SyncOperationDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const allOperations = await this.getAllOperations();
 
       return allOperations.filter(operation =>
@@ -250,7 +250,7 @@ export class PouchSyncOperationRepository implements StandardSyncOperationReposi
 
   async getOperationsByDevice(deviceId: string): Promise<SyncOperationDocument[]> {
     try {
-      const storage = this.storage.getPouchService();
+      const storage = this.storage;
       const operations = await storage.findDocuments<SyncOperationDocument>({
         type: 'sync_operation',
         sourceDeviceId: deviceId

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useDatabase } from './DatabaseContext';
 import { User } from '../database/types';
 import { PatientDocument } from '../database/types/pouchdb';
@@ -64,7 +64,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [isInitialized, deviceOwner]);
 
-  const createDeviceUser = async (name: string, role: UserRole): Promise<User> => {
+  const createDeviceUser = useCallback(async (name: string, role: UserRole): Promise<User> => {
     try {
       console.log('Creating device user:', { name, role });
       setIsCreatingUser(true);
@@ -83,12 +83,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const user = await repositories.user.createOrUpdateUser(userData);
       console.log('User created:', user);
       setCurrentUser(user);
-      
+
       // Refresh database context
       console.log('Refreshing database context...');
       await refreshDbUser();
       console.log('Database context refreshed');
-      
+
       return user;
     } catch (err) {
       console.error('Failed to create user:', err);
@@ -98,16 +98,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsCreatingUser(false);
     }
-  };
+  }, [repositories, refreshDbUser]);
 
-  const updateUser = async (updates: Partial<User>): Promise<User | null> => {
+  const updateUser = useCallback(async (updates: Partial<User>): Promise<User | null> => {
     if (!currentUser) {
       throw new Error('No current user');
     }
 
     try {
       setError(null);
-      
+
       // Create update data (excluding fields that shouldn't be updated)
       const updateData: Partial<User> = {};
       if (updates.firstName !== undefined) updateData.firstName = updates.firstName;
@@ -128,9 +128,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setError(errorMessage);
       throw new Error(errorMessage);
     }
-  };
+  }, [currentUser, repositories, refreshDbUser]);
 
-  const switchUser = async (userId: string): Promise<boolean> => {
+  const switchUser = useCallback(async (userId: string): Promise<boolean> => {
     try {
       setError(null);
       // Since we only have one user per device, this method doesn't make much sense
@@ -147,23 +147,23 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setError(errorMessage);
       return false;
     }
-  };
+  }, [repositories]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setCurrentUser(null);
     setError(null);
-  };
+  }, []);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     try {
       await refreshDbUser();
     } catch (err) {
       console.error('Failed to refresh user:', err);
     }
-  };
+  }, [refreshDbUser]);
 
   // Doctor self-recording methods
-  const ensureDoctorPatientProfile = async (): Promise<string | null> => {
+  const ensureDoctorPatientProfile = useCallback(async (): Promise<string | null> => {
     if (!currentUser || currentUser.role !== 'doctor') {
       return null;
     }
@@ -197,13 +197,13 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Failed to ensure doctor patient profile:', err);
       throw new Error('Failed to create doctor patient profile');
     }
-  };
+  }, [currentUser, repositories]);
 
-  const getDoctorPatientId = (): string | null => {
+  const getDoctorPatientId = useCallback((): string | null => {
     if (!currentUser || currentUser.role !== 'doctor') {
       return null;
     }
-    
+
     // For now, we'll use a simple naming convention
     // In a real implementation, this would be stored in MMKV or another key-value store
     try {
@@ -212,21 +212,36 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       return null;
     }
-  };
+  }, [currentUser]);
 
-  const value: UserContextProps = {
-    currentUser,
-    isDeviceSetup,
-    isCreatingUser,
-    error,
-    createDeviceUser,
-    updateUser,
-    switchUser,
-    logout,
-    refreshUser,
-    ensureDoctorPatientProfile,
-    getDoctorPatientId,
-  };
+  const value = useMemo<UserContextProps>(
+    () => ({
+      currentUser,
+      isDeviceSetup,
+      isCreatingUser,
+      error,
+      createDeviceUser,
+      updateUser,
+      switchUser,
+      logout,
+      refreshUser,
+      ensureDoctorPatientProfile,
+      getDoctorPatientId,
+    }),
+    [
+      currentUser,
+      isDeviceSetup,
+      isCreatingUser,
+      error,
+      createDeviceUser,
+      updateUser,
+      switchUser,
+      logout,
+      refreshUser,
+      ensureDoctorPatientProfile,
+      getDoctorPatientId,
+    ]
+  );
 
   return (
     <UserContext.Provider value={value}>

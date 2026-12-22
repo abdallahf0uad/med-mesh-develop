@@ -1,4 +1,7 @@
 import { BaseDocument } from '../types/pouchdb';
+import { decryptString, encryptString } from '../../crypto/recordCrypto';
+import { getEncryptionKeySync, getOrCreateEncryptionKey } from '../../security/encryptionKey';
+import { generateContentHash, generateDocumentId } from '../../utils/contentHash';
 
 export interface ImmutableRecordOptions {
   enableVersioning: boolean;
@@ -32,42 +35,13 @@ export class ImmutableRecordService {
 
   /**
    * Generate content hash for immutability
-   */
-  async generateContentHash(content: any): Promise<string> {
-    const contentString = JSON.stringify(content);
-
-    // Use Web Crypto API in browser environment
-    if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(contentString);
-      const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    // Fallback to simple hash if crypto is not available
-    let hash = 0;
-    for (let i = 0; i < contentString.length; i++) {
-      const char = contentString.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
-    }
-    return Math.abs(hash).toString(16);
-  }
-
-  /**
-   * Generate document ID based on type and content hash
-   */
-  generateDocumentId(type: string, contentHash: string): string {
-    return `${type}_${contentHash}`;
-  }
-
-  /**
-   * Check if two documents have the same content
+   *
+   * Delegates to the single shared implementation in `src/utils/contentHash.ts`
+   * (SHA-256 over the canonical serialisation - identical on web and native).
    */
   async isContentEqual(doc1: any, doc2: any): Promise<boolean> {
-    const hash1 = await this.generateContentHash(doc1);
-    const hash2 = await this.generateContentHash(doc2);
+    const hash1 = await generateContentHash(doc1);
+    const hash2 = await generateContentHash(doc2);
     return hash1 === hash2;
   }
 
@@ -88,8 +62,8 @@ export class ImmutableRecordService {
       updatedAt: new Date(),
     };
 
-    const contentHash = await this.generateContentHash(newContent);
-    const documentId = this.generateDocumentId(originalDoc.type, contentHash);
+    const contentHash = await generateContentHash(newContent);
+    const documentId = generateDocumentId(originalDoc.type, contentHash);
 
     return {
       ...newContent,
@@ -134,39 +108,38 @@ export class ImmutableRecordService {
   }
 
   /**
-   * Encrypt content if enabled
+   * Encrypt content when encryption is enabled.
+   *
+   * AES-256-CBC + HMAC-SHA256 (see `src/crypto/recordCrypto.ts`). The key comes
+   * from the platform secure store and is generated on first use. If it cannot
+   * be obtained or stored this throws - it never returns plaintext.
    */
-  encryptContent(content: string, key: string): string {
+  async encryptContent(content: string, key?: string): Promise<string> {
     if (!this.options.enableEncryption) {
       return content;
     }
 
-    try {
-      console.warn('Encryption not available in React Native environment - returning content unencrypted');
-      // In production, use Web Crypto API or a React Native compatible encryption library
-      return content;
-    } catch (error) {
-      console.warn('Failed to encrypt content:', error);
-      return content;
-    }
+    const encryptionKey = key ?? (await getOrCreateEncryptionKey());
+    return encryptString(content, encryptionKey);
   }
 
   /**
-   * Decrypt content
+   * Decrypt content produced by `encryptContent`.
+   *
+   * Throws when encryption is enabled but the device key is missing, and throws
+   * when the payload fails its integrity check. There is no fail-open path.
    */
-  decryptContent(encryptedContent: string, key: string): string {
+  async decryptContent(encryptedContent: string, key?: string): Promise<string> {
     if (!this.options.enableEncryption) {
       return encryptedContent;
     }
 
-    try {
-      console.warn('Decryption not available in React Native environment - returning content as-is');
-      // In production, use Web Crypto API or a React Native compatible encryption library
-      return encryptedContent;
-    } catch (error) {
-      console.warn('Failed to decrypt content:', error);
-      return encryptedContent;
+    const encryptionKey = key ?? getEncryptionKeySync();
+    if (!encryptionKey) {
+      throw new Error('Encryption is enabled but no encryption key is available.');
     }
+
+    return decryptString(encryptedContent, encryptionKey);
   }
 
   /**
@@ -187,7 +160,7 @@ export class ImmutableRecordService {
       }
 
       // Find parent document by content hash
-      const parentId = this.generateDocumentId(currentDoc.type, currentDoc.parentHash);
+      const parentId = generateDocumentId(currentDoc.type, currentDoc.parentHash);
       currentDoc = await getDocument(parentId);
     }
 
@@ -218,7 +191,7 @@ export class ImmutableRecordService {
 
     // Remove hash-related fields before generating hash
     const { _id, _rev, contentHash, parentHash, ...content } = doc;
-    const calculatedHash = await this.generateContentHash(content);
+    const calculatedHash = await generateContentHash(content);
 
     return calculatedHash === contentHash;
   }

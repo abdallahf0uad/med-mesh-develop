@@ -32,6 +32,17 @@ make agent
 npm start
 ```
 
+## Run checks locally
+
+```bash
+npm run typecheck   # npx tsc --noEmit
+npm run lint        # npx expo lint
+npm test            # jest (auth, encryption, storage paging, dates/validation, sync, list screens)
+npx expo export --platform web   # web export smoke build
+```
+
+CI runs the same four commands on pushes to `main` and on every pull request.
+
 ## Development
 
 ### Agent Harness (systemd + nix)
@@ -64,6 +75,7 @@ npm run test:integration     # Integration tests
 
 ## Documentation
 
+- **[SYNC.md](docs/SYNC.md)** - Device sync architecture, relay mode, and Nearby checklist
 - **[AGENT_SYSTEMD.md](docs/AGENT_SYSTEMD.md)** - systemd + nix agent harness
 - **[AGENTS.md](AGENTS.md)** - Issue tracking and development
 - **[QUICK_START.md](docs/QUICK_START.md)** - Quick reference

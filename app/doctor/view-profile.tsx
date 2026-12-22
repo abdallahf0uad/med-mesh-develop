@@ -1,43 +1,84 @@
-import { useRouter } from 'expo-router';
-import React, { useState, useEffect } from 'react';
+import { Fonts } from '../../constants/Fonts';
+import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { PouchUserRepository } from '../../src/database/repositories';
-import { UserDocument } from '../../src/database/types/pouchdb';
+import { User } from '../../src/database/types';
+import { formatDate, parseDateOfBirth, toIsoDateString } from '../../src/utils/dates';
+
+interface ProfileFormData {
+  personalInfo: {
+    firstName: string;
+    middleName: string;
+    lastName: string;
+    dateOfBirth: string;
+    gender: string;
+    phoneNumber: string;
+    email: string;
+    address: string;
+  };
+  professionalInfo: {
+    licenseNumber: string;
+    specialty: string;
+    yearsOfExperience: string;
+    hospitalClinic: string;
+    medicalLicense: string;
+    certifications: string;
+    bio: string;
+  };
+}
+
+const EMPTY_PROFILE: ProfileFormData = {
+  personalInfo: {
+    firstName: '',
+    middleName: '',
+    lastName: '',
+    dateOfBirth: '',
+    gender: '',
+    phoneNumber: '',
+    email: '',
+    address: '',
+  },
+  professionalInfo: {
+    licenseNumber: '',
+    specialty: '',
+    yearsOfExperience: '',
+    hospitalClinic: '',
+    medicalLicense: '',
+    certifications: '',
+    bio: '',
+  },
+};
+
+const toFormData = (user: User): ProfileFormData => ({
+  personalInfo: {
+    firstName: user.firstName || '',
+    middleName: user.middleName || '',
+    lastName: user.lastName || '',
+    dateOfBirth: user.dateOfBirth || '',
+    gender: user.gender || '',
+    phoneNumber: user.phoneNumber || '',
+    email: user.email || '',
+    address: user.address || '',
+  },
+  professionalInfo: {
+    licenseNumber: user.licenseNumber || '',
+    specialty: user.specialty || '',
+    yearsOfExperience: user.yearsOfExperience || '',
+    hospitalClinic: user.hospitalClinic || '',
+    medicalLicense: user.medicalLicense || '',
+    certifications: user.certifications || '',
+    bio: user.bio || '',
+  },
+});
+
+const orNotSpecified = (value: string) => value.trim() || 'Not specified';
 
 export default function ViewProfile() {
-  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
-
-  const handleBack = () => {
-    router.back();
-  };
-
-  const initialProfileData = {
-    personalInfo: {
-      firstName: 'Dr. Sarah',
-      middleName: '',
-      lastName: 'Johnson',
-      dateOfBirth: '15/03/1985',
-      gender: 'Female',
-      phoneNumber: '(555) 123-4567',
-      email: 'sarah.johnson@hospital.com',
-      address: '123 Medical Center Dr, Healthcare City, HC 12345'
-    },
-    professionalInfo: {
-      licenseNumber: 'MD-98765',
-      specialty: 'Cardiology',
-      yearsOfExperience: '12',
-      hospitalClinic: 'City General Hospital',
-      medicalLicense: 'California',
-      certifications: 'Board Certified in Cardiology, Advanced Cardiac Life Support (ACLS)',
-      bio: 'Experienced cardiologist specializing in interventional cardiology and heart disease prevention.'
-    }
-  };
-
-  const [profileData, setProfileData] = useState(initialProfileData);
   const [isLoading, setIsLoading] = useState(true);
+  const [deviceUser, setDeviceUser] = useState<User | null>(null);
+  const [profileData, setProfileData] = useState<ProfileFormData>(EMPTY_PROFILE);
 
-  // Load doctor profile from database on component mount
   useEffect(() => {
     loadDoctorProfile();
   }, []);
@@ -45,23 +86,13 @@ export default function ViewProfile() {
   const loadDoctorProfile = async () => {
     try {
       const userRepo = new PouchUserRepository();
-      const deviceUser = await userRepo.getDeviceUser();
-
-      if (deviceUser && deviceUser.role === 'doctor') {
-        // Update profile data with actual database values
-        setProfileData(prev => ({
-          ...prev,
-          personalInfo: {
-            ...prev.personalInfo,
-            firstName: deviceUser.firstName,
-            middleName: deviceUser.middleName || '',
-            lastName: deviceUser.lastName,
-          }
-        }));
+      const loadedUser = await userRepo.getDeviceUser();
+      setDeviceUser(loadedUser);
+      if (loadedUser && loadedUser.role === 'doctor') {
+        setProfileData(toFormData(loadedUser));
       }
-    } catch (error) {
-      console.error('Error loading doctor profile:', error);
-      // Keep using default data if there's an error
+    } catch {
+      Alert.alert('Error', 'Could not load your profile.');
     } finally {
       setIsLoading(false);
     }
@@ -72,54 +103,108 @@ export default function ViewProfile() {
   };
 
   const handleSave = async () => {
+    if (!deviceUser || deviceUser.role !== 'doctor') {
+      Alert.alert('Error', 'No doctor profile found to update.');
+      return;
+    }
+
+    const firstName = profileData.personalInfo.firstName.trim();
+    const lastName = profileData.personalInfo.lastName.trim();
+    if (!firstName || !lastName) {
+      Alert.alert('Error', 'First name and last name are required.');
+      return;
+    }
+
+    const dateOfBirthRaw = profileData.personalInfo.dateOfBirth.trim();
+    const parsedDateOfBirth = dateOfBirthRaw ? parseDateOfBirth(dateOfBirthRaw) : null;
+    if (dateOfBirthRaw && !parsedDateOfBirth) {
+      Alert.alert('Invalid Information', 'Enter a valid date of birth as YYYY-MM-DD or DD/MM/YYYY.');
+      return;
+    }
+
     try {
       const userRepo = new PouchUserRepository();
-      const deviceUser = await userRepo.getDeviceUser();
+      const saved = await userRepo.createOrUpdateUser({
+        firstName,
+        middleName: profileData.personalInfo.middleName.trim() || undefined,
+        lastName,
+        role: 'doctor',
+        deviceId: deviceUser.deviceId,
+        dateOfBirth: parsedDateOfBirth ? toIsoDateString(parsedDateOfBirth) : undefined,
+        gender: profileData.personalInfo.gender.trim() || undefined,
+        phoneNumber: profileData.personalInfo.phoneNumber.trim() || undefined,
+        email: profileData.personalInfo.email.trim() || undefined,
+        address: profileData.personalInfo.address.trim() || undefined,
+        licenseNumber: profileData.professionalInfo.licenseNumber.trim() || undefined,
+        specialty: profileData.professionalInfo.specialty.trim() || undefined,
+        yearsOfExperience: profileData.professionalInfo.yearsOfExperience.trim() || undefined,
+        hospitalClinic: profileData.professionalInfo.hospitalClinic.trim() || undefined,
+        medicalLicense: profileData.professionalInfo.medicalLicense.trim() || undefined,
+        certifications: profileData.professionalInfo.certifications.trim() || undefined,
+        bio: profileData.professionalInfo.bio.trim() || undefined,
+      });
 
-      if (deviceUser && deviceUser.role === 'doctor') {
-        await userRepo.createOrUpdateUser({
-          firstName: profileData.personalInfo.firstName,
-          middleName: profileData.personalInfo.middleName || undefined,
-          lastName: profileData.personalInfo.lastName,
-          role: 'doctor',
-          deviceId: deviceUser.deviceId,
-        });
-
-        setIsEditing(false);
-        Alert.alert('Success', 'Profile updated successfully!');
-      } else {
-        Alert.alert('Error', 'No doctor profile found to update');
-      }
-    } catch (error) {
-      console.error('Error saving doctor profile:', error);
+      setDeviceUser(saved);
+      setProfileData(toFormData(saved));
+      setIsEditing(false);
+      Alert.alert('Success', 'Profile updated successfully!');
+    } catch {
       Alert.alert('Error', 'Failed to update profile. Please try again.');
     }
   };
 
   const handleCancel = () => {
-    setProfileData(initialProfileData);
+    if (deviceUser && deviceUser.role === 'doctor') {
+      setProfileData(toFormData(deviceUser));
+    }
     setIsEditing(false);
   };
 
-  const updatePersonalInfo = (field: string, value: string) => {
+  const updatePersonalInfo = (field: keyof ProfileFormData['personalInfo'], value: string) => {
     setProfileData(prev => ({
       ...prev,
       personalInfo: {
         ...prev.personalInfo,
-        [field]: value
-      }
+        [field]: value,
+      },
     }));
   };
 
-  const updateProfessionalInfo = (field: string, value: string) => {
+  const updateProfessionalInfo = (
+    field: keyof ProfileFormData['professionalInfo'],
+    value: string
+  ) => {
     setProfileData(prev => ({
       ...prev,
       professionalInfo: {
         ...prev.professionalInfo,
-        [field]: value
-      }
+        [field]: value,
+      },
     }));
   };
+
+  if (isLoading) {
+    return (
+      <View style={styles.centeredState}>
+        <Text style={styles.stateText}>Loading profile...</Text>
+      </View>
+    );
+  }
+
+  if (!deviceUser || deviceUser.role !== 'doctor') {
+    return (
+      <View style={styles.centeredState}>
+        <Text style={styles.stateTitle}>No doctor profile found</Text>
+        <Text style={styles.stateText}>
+          Complete the doctor setup to create your profile on this device.
+        </Text>
+      </View>
+    );
+  }
+
+  const displayName = [profileData.personalInfo.firstName, profileData.personalInfo.middleName, profileData.personalInfo.lastName]
+    .filter(part => part.trim())
+    .join(' ');
 
   return (
     <View style={styles.container}>
@@ -154,13 +239,11 @@ export default function ViewProfile() {
         <View style={styles.doctorInfoSection}>
           <View style={styles.doctorInfoCard}>
             <Text style={styles.doctorNameLabel}>Doctor Name</Text>
-            <Text style={styles.doctorName}>
-              {profileData.personalInfo.firstName}
-              {profileData.personalInfo.middleName ? ` ${profileData.personalInfo.middleName}` : ''}
-              {profileData.personalInfo.lastName}
-            </Text>
+            <Text style={styles.doctorName}>{displayName || 'Not specified'}</Text>
             <Text style={styles.doctorIdLabel}>License Number</Text>
-            <Text style={styles.doctorId}>{profileData.professionalInfo.licenseNumber}</Text>
+            <Text style={styles.doctorId}>
+              {orNotSpecified(profileData.professionalInfo.licenseNumber)}
+            </Text>
           </View>
         </View>
 
@@ -177,7 +260,9 @@ export default function ViewProfile() {
                   onChangeText={(value) => updatePersonalInfo('firstName', value)}
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.personalInfo.firstName}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.personalInfo.firstName)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -190,7 +275,9 @@ export default function ViewProfile() {
                   placeholder="Optional"
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.personalInfo.middleName || 'Not specified'}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.personalInfo.middleName)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -202,7 +289,9 @@ export default function ViewProfile() {
                   onChangeText={(value) => updatePersonalInfo('lastName', value)}
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.personalInfo.lastName}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.personalInfo.lastName)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -214,7 +303,9 @@ export default function ViewProfile() {
                   onChangeText={(value) => updatePersonalInfo('dateOfBirth', value)}
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.personalInfo.dateOfBirth}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(formatDate(profileData.personalInfo.dateOfBirth))}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -226,7 +317,9 @@ export default function ViewProfile() {
                   onChangeText={(value) => updatePersonalInfo('gender', value)}
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.personalInfo.gender}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.personalInfo.gender)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -239,7 +332,9 @@ export default function ViewProfile() {
                   keyboardType="phone-pad"
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.personalInfo.phoneNumber}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.personalInfo.phoneNumber)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -252,7 +347,9 @@ export default function ViewProfile() {
                   keyboardType="email-address"
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.personalInfo.email}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.personalInfo.email)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -265,7 +362,9 @@ export default function ViewProfile() {
                   multiline
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.personalInfo.address}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.personalInfo.address)}
+                </Text>
               )}
             </View>
           </View>
@@ -284,7 +383,9 @@ export default function ViewProfile() {
                   onChangeText={(value) => updateProfessionalInfo('specialty', value)}
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.professionalInfo.specialty}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.professionalInfo.specialty)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -297,7 +398,11 @@ export default function ViewProfile() {
                   keyboardType="numeric"
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.professionalInfo.yearsOfExperience} years</Text>
+                <Text style={styles.infoValue}>
+                  {profileData.professionalInfo.yearsOfExperience.trim()
+                    ? `${profileData.professionalInfo.yearsOfExperience} years`
+                    : 'Not specified'}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -309,7 +414,9 @@ export default function ViewProfile() {
                   onChangeText={(value) => updateProfessionalInfo('hospitalClinic', value)}
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.professionalInfo.hospitalClinic}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.professionalInfo.hospitalClinic)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -321,7 +428,9 @@ export default function ViewProfile() {
                   onChangeText={(value) => updateProfessionalInfo('medicalLicense', value)}
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.professionalInfo.medicalLicense}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.professionalInfo.medicalLicense)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -334,7 +443,9 @@ export default function ViewProfile() {
                   multiline
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.professionalInfo.certifications}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.professionalInfo.certifications)}
+                </Text>
               )}
             </View>
             <View style={styles.infoItem}>
@@ -347,7 +458,9 @@ export default function ViewProfile() {
                   multiline
                 />
               ) : (
-                <Text style={styles.infoValue}>{profileData.professionalInfo.bio}</Text>
+                <Text style={styles.infoValue}>
+                  {orNotSpecified(profileData.professionalInfo.bio)}
+                </Text>
               )}
             </View>
           </View>
@@ -360,18 +473,40 @@ export default function ViewProfile() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F3F9F9',
   },
   scrollView: {
     flex: 1,
+  },
+  centeredState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F3F9F9',
+    paddingHorizontal: 32,
+  },
+  stateTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  stateText: {
+    fontSize: 14,
+    color: '#5A7378',
+    fontFamily: Fonts.system,
+    textAlign: 'center',
+    lineHeight: 20,
   },
   header: {
     backgroundColor: '#ffffff',
     paddingVertical: 32,
     paddingHorizontal: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    shadowColor: '#000000',
+    borderBottomColor: '#D6E6E8',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -386,14 +521,14 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#64748b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#5A7378',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   doctorInfoSection: {
@@ -402,10 +537,10 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   doctorInfoCard: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     borderRadius: 16,
     padding: 20,
-    shadowColor: '#3b82f6',
+    shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -414,13 +549,13 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 1,
-    borderColor: '#3b82f6',
+    borderColor: '#0F8B8D',
     alignItems: 'center',
   },
   doctorNameLabel: {
     fontSize: 14,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     marginBottom: 4,
     textAlign: 'center',
     opacity: 0.9,
@@ -429,13 +564,13 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   doctorIdLabel: {
     fontSize: 14,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     marginBottom: 4,
     marginTop: 12,
     textAlign: 'center',
@@ -444,7 +579,7 @@ const styles = StyleSheet.create({
   doctorId: {
     fontSize: 16,
     color: '#ffffff',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
     textAlign: 'center',
   },
   section: {
@@ -452,7 +587,7 @@ const styles = StyleSheet.create({
     margin: 16,
     padding: 24,
     borderRadius: 16,
-    shadowColor: '#000000',
+    shadowColor: '#12343B',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -461,17 +596,17 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 5,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#D6E6E8',
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     marginBottom: 20,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     paddingBottom: 12,
     borderBottomWidth: 2,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#D6E6E8',
   },
   infoGrid: {
     gap: 16,
@@ -482,22 +617,22 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#475569',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     marginBottom: 4,
   },
   infoValue: {
     fontSize: 16,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     lineHeight: 22,
   },
   infoInput: {
     fontSize: 16,
-    color: '#1e293b',
-    fontFamily: 'Arial, sans-serif',
+    color: '#12343B',
+    fontFamily: Fonts.system,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#D6E6E8',
     borderRadius: 8,
     padding: 12,
     backgroundColor: '#ffffff',
@@ -511,7 +646,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   editButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#0F8B8D',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 8,
@@ -520,14 +655,14 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   editActions: {
     flexDirection: 'row',
     gap: 12,
   },
   cancelButton: {
-    backgroundColor: '#ef4444',
+    backgroundColor: '#D64545',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 8,
@@ -536,10 +671,10 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
   saveButton: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#16A085',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 8,
@@ -548,6 +683,6 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: Fonts.system,
   },
 });
