@@ -35,6 +35,10 @@ interface IStorageService {
     limit?: number;
     startAfterId?: string | null;
   }): Promise<{ docs: T[]; lastId: string | null; hasMore: boolean }>;
+  getAllDocumentsPage<T extends BaseDocument>(options?: {
+    limit?: number;
+    startAfterId?: string | null;
+  }): Promise<{ docs: T[]; lastId: string | null; hasMore: boolean }>;
   findDocumentsPage<T extends BaseDocument>(
     selector: any,
     options?: { limit?: number; bookmark?: string | null; sort?: any[]; useIndex?: string | string[] }
@@ -115,6 +119,13 @@ export class StorageService implements IStorageService {
     startAfterId?: string | null;
   }): Promise<{ docs: T[]; lastId: string | null; hasMore: boolean }> {
     return this.backend.getAllDocsPage<T>(options);
+  }
+
+  async getAllDocumentsPage<T extends BaseDocument>(options?: {
+    limit?: number;
+    startAfterId?: string | null;
+  }): Promise<{ docs: T[]; lastId: string | null; hasMore: boolean }> {
+    return this.backend.getAllDocumentsPage<T>(options);
   }
 
   async findDocumentsPage<T extends BaseDocument>(

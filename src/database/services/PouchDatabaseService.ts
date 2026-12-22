@@ -684,6 +684,49 @@ export class DatabaseService {
   }
 
   /**
+   * Paged `allDocs` read over the whole database (excluding design documents).
+   * Used by the encrypted backup/export feature.
+   */
+  async getAllDocumentsPage<T extends BaseDocument>(options?: {
+    limit?: number;
+    startAfterId?: string | null;
+  }): Promise<{
+    docs: T[];
+    lastId: string | null;
+    hasMore: boolean;
+  }> {
+    if (!this.db) {
+      throw new Error('Database not initialized');
+    }
+
+    const limit = Math.max(1, options?.limit ?? 200);
+    const startAfterId = options?.startAfterId || null;
+    const allDocsOptions: any = {
+      include_docs: true,
+      limit: limit + 1,
+    };
+    if (startAfterId) {
+      allDocsOptions.startkey = startAfterId;
+      allDocsOptions.skip = 1;
+    }
+
+    const result = await this.db.allDocs(allDocsOptions);
+    const rows = result.rows as any[];
+    const hasMore = rows.length > limit;
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+    const docs = pageRows
+      .filter((row) => !String(row.id).startsWith('_design/'))
+      .filter((row) => row.doc && !row.doc._deleted)
+      .map((row) => row.doc as T);
+
+    return {
+      docs,
+      lastId: pageRows.length ? pageRows[pageRows.length - 1].id : null,
+      hasMore,
+    };
+  }
+
+  /**
    * Paged Mango `find` using PouchDB's bookmark. Used where `allDocs` cannot
    * provide the ordering or filter (for example records of one patient sorted
    * by `createdAt`, or patient name search).

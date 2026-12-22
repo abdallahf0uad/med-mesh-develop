@@ -102,6 +102,12 @@ export default function PatientDashboard() {
       color: '#0F8B8D'
     },
     {
+      title: 'Backup & Restore',
+      subtitle: 'Create or restore an encrypted backup',
+      action: () => router.push('/backup'),
+      color: '#0F8B8D'
+    },
+    {
       title: 'Log Out',
       subtitle: 'Sign out of this device',
       action: handleLogout,
