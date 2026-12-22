@@ -54,6 +54,12 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow MedMesh to use Face ID to unlock the app."
+        }
+      ],
       "./scripts/with-android-cleartext-loopback.js"
     ],
     "experiments": {

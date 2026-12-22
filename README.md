@@ -18,6 +18,7 @@ This architecture ensures consistent data behavior across all platforms while en
 - **Immutable records**: Medical records cannot be modified, new versions are created instead
 - **Content-based deduplication**: Prevents duplicate records via content hashing
 - **Device sync**: Seamless synchronization between medical devices
+- **Session lock**: Sign-in persists across restarts and re-locks after a period in the background, with password (and biometric when available) unlock
 
 ## Quick Start
 

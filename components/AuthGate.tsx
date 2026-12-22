@@ -34,7 +34,7 @@ const SIGNUP_ROUTES = new Set([
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const segments = useSegments();
   const router = useRouter();
-  const { isAuthenticated, role, setupRole, hasCredential } = useAuth();
+  const { isAuthenticated, role, setupRole, hasCredential, userId, signOut } = useAuth();
   const { isInitialized, isDeviceSetup, deviceOwner } = useDatabase();
 
   const path = segments.join('/');
@@ -47,6 +47,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         router.replace(target as never);
       }
     };
+
+    // A persisted session that no longer matches this device's profile is
+    // stale (profile was recreated or removed); discard it instead of
+    // trusting stale role access.
+    if (isAuthenticated && (!deviceOwner || deviceOwner.id !== userId || deviceOwner.role !== role)) {
+      signOut();
+      goTo('/onboarding');
+      return;
+    }
 
     if (SIGNUP_ROUTES.has(path)) {
       const routeRole = path.startsWith('doctor/') ? 'doctor' : 'patient';
@@ -93,10 +102,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     deviceOwner,
     isAuthenticated,
     role,
+    userId,
     setupRole,
     hasCredential,
     path,
     router,
+    signOut,
   ]);
 
   return <>{children}</>;

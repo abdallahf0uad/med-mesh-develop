@@ -69,5 +69,11 @@ jest.mock('expo-image', () => {
   return { Image: React.forwardRef((props, ref) => React.createElement(View, { ...props, ref })) };
 });
 
+jest.mock('expo-local-authentication', () => ({
+  hasHardwareAsync: jest.fn(async () => false),
+  isEnrolledAsync: jest.fn(async () => false),
+  authenticateAsync: jest.fn(async () => ({ success: false })),
+}));
+
 // Silence the expected React Native act() noise in render tests.
 globalThis.__DEV__ = true;
