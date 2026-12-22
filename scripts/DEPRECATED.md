@@ -6,7 +6,6 @@ This directory contains scripts that were used for legacy GitHub synchronization
 
 - `sync_github_task.sh` - GitHub sync orchestrator
 - `lib/task_sync.sh` - Sync utilities
-- `reset-project.js` - Project reset utility (may still be useful)
 
 ## New Workflow
 

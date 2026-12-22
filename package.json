@@ -69,6 +69,7 @@
     "@testing-library/react-native": "^13.3.3",
     "@types/crypto-js": "^4.2.2",
     "@types/jest": "^29.5.14",
+    "@types/node": "^24.3.1",
     "@types/pouchdb-adapter-indexeddb": "^9.0.0",
     "@types/react": "~19.0.10",
     "@types/react-native": "^0.72.8",

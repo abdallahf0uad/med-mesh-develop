@@ -75,6 +75,7 @@ npm run test:integration     # Integration tests
 
 ## Documentation
 
+- **[SYNC.md](docs/SYNC.md)** - Device sync architecture, relay mode, and Nearby checklist
 - **[AGENT_SYSTEMD.md](docs/AGENT_SYSTEMD.md)** - systemd + nix agent harness
 - **[AGENTS.md](AGENTS.md)** - Issue tracking and development
 - **[QUICK_START.md](docs/QUICK_START.md)** - Quick reference
