@@ -2,6 +2,7 @@ import 'react-native-get-random-values';
 import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 import { DatabaseProvider, UserProvider, AuthProvider } from '../src/context';
+import { AppLock } from '../components/AppLock';
 import { AuthGate } from '../components/AuthGate';
 import GlobalHeader from '../components/GlobalHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -59,17 +60,19 @@ export default function Layout() {
       <UserProvider>
         <AuthProvider>
           <SafeAreaView style={styles.container}>
-            {/* AuthGate redirects to onboarding until a password has been
-                accepted, and blocks cross-role routes. */}
-            <AuthGate>
-              {Platform.OS === 'web' || !NearbyConnectionProvider ? (
-                <Stack screenOptions={{ headerShown: false, contentStyle: styles.contentStyle }}>{stackScreens}</Stack>
-              ) : (
-                <NearbyConnectionProvider>
+            <AppLock>
+              {/* AuthGate redirects to onboarding until a password has been
+                  accepted, and blocks cross-role routes. */}
+              <AuthGate>
+                {Platform.OS === 'web' || !NearbyConnectionProvider ? (
                   <Stack screenOptions={{ headerShown: false, contentStyle: styles.contentStyle }}>{stackScreens}</Stack>
-                </NearbyConnectionProvider>
-              )}
-            </AuthGate>
+                ) : (
+                  <NearbyConnectionProvider>
+                    <Stack screenOptions={{ headerShown: false, contentStyle: styles.contentStyle }}>{stackScreens}</Stack>
+                  </NearbyConnectionProvider>
+                )}
+              </AuthGate>
+            </AppLock>
           </SafeAreaView>
         </AuthProvider>
       </UserProvider>
