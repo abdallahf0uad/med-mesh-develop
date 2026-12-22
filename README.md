@@ -19,6 +19,7 @@ This architecture ensures consistent data behavior across all platforms while en
 - **Content-based deduplication**: Prevents duplicate records via content hashing
 - **Device sync**: Seamless synchronization between medical devices
 - **Session lock**: Sign-in persists across restarts and re-locks after a period in the background, with password (and biometric when available) unlock
+- **Encrypted backup & restore**: Export all local profiles, patients and medical records as a passphrase-encrypted backup and restore (merge) it on any device
 
 ## Quick Start
 
