@@ -26,6 +26,11 @@ describe('storage', () => {
     });
     await db.createIndex({
       ddoc: 'patients',
+      name: 'patient-number-index',
+      index: { fields: ['type', 'patientNumber'] },
+    });
+    await db.createIndex({
+      ddoc: 'patients',
       name: 'patient-search-index',
       index: { fields: ['type', 'searchName'] },
     });
@@ -132,6 +137,23 @@ describe('storage', () => {
 
     const ids = [...first.items, ...second.items].map((patient) => patient._id);
     expect(new Set(ids).size).toBe(40);
+  });
+
+  it('assigns a unique 9-digit numeric Patient ID to each new patient', async () => {
+    const repo = new PouchPatientRepository();
+    const created = [];
+    for (let i = 0; i < 10; i += 1) {
+      created.push(await repo.createPatient({
+        firstName: `Patient${i}`,
+        lastName: 'Test',
+        createdBy: 'device_test',
+        patientIdentifiers: [],
+      } as any));
+    }
+
+    const numbers = created.map((patient) => patient.patientNumber);
+    expect(numbers.every((n) => /^\d{9}$/.test(String(n)))).toBe(true);
+    expect(new Set(numbers).size).toBe(10);
   });
 
   it('resolves the local patient profile by createdBy', async () => {

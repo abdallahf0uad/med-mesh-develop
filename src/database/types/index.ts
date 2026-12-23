@@ -24,6 +24,7 @@ export interface User {
 
 export interface Patient {
   id: string;
+  patientNumber?: string;
   firstName: string;
   middleName?: string;
   lastName: string;

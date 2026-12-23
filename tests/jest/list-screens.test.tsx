@@ -35,6 +35,7 @@ jest.mock('../../src/context/AuthContext', () => ({
 import SearchPatient from '../../app/doctor/search-patient';
 import PatientDashboard from '../../app/patient';
 import MedicalRecordsScreen from '../../app/patient/medical-records';
+import { formatPatientId } from '../../src/utils/patientNumber';
 
 const { __repos: repos } = require('../../src/hooks/useDatabase') as any;
 
@@ -64,6 +65,8 @@ describe('list screens', () => {
 
     expect(await screen.findByText('Ahmad Ali', {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByText('Zaid Hassan')).toBeTruthy();
+    expect(screen.queryByText('Patient ID: patient_a')).toBeNull();
+    expect(screen.getByText(`Patient ID: ${formatPatientId({ _id: 'patient_a' })}`)).toBeTruthy();
     expect(repos.patient.getPatientsPage).toHaveBeenCalledWith({ limit: 20 });
   });
 
@@ -155,7 +158,8 @@ describe('list screens', () => {
     render(<PatientDashboard />);
 
     expect(await screen.findByText('Ahmad Ali')).toBeTruthy();
-    expect(screen.getByText('patient_local')).toBeTruthy();
+    expect(screen.getByText(formatPatientId({ _id: 'patient_local' }))).toBeTruthy();
+    expect(screen.queryByText('patient_local')).toBeNull();
     expect(screen.queryByText('Unknown Patient')).toBeNull();
     expect(repos.patient.getPatientsPage).not.toHaveBeenCalled();
   });

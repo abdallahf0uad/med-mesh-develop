@@ -4,6 +4,7 @@ import { Fonts } from '../../../constants/Fonts';
 
 export interface PatientListItemProps {
   id: string;
+  displayId?: string;
   name: string;
   onPress: (id: string, name: string) => void;
 }
@@ -12,7 +13,7 @@ export interface PatientListItemProps {
  * Memoised patient row for the doctor search list. Receives only primitive
  * props so React.memo can skip re-rendering rows while the user types.
  */
-function PatientListItemBase({ id, name, onPress }: PatientListItemProps) {
+function PatientListItemBase({ id, displayId, name, onPress }: PatientListItemProps) {
   return (
     <TouchableOpacity
       style={styles.patientCard}
@@ -22,7 +23,7 @@ function PatientListItemBase({ id, name, onPress }: PatientListItemProps) {
       <View style={styles.patientIndicator} />
       <View style={styles.patientContent}>
         <Text style={styles.patientName}>{name}</Text>
-        <Text style={styles.patientId}>Patient ID: {id}</Text>
+        <Text style={styles.patientId}>Patient ID: {displayId || id}</Text>
       </View>
       <View style={styles.patientArrow}>
         <Text style={styles.arrowText}>→</Text>

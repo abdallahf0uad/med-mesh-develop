@@ -9,6 +9,7 @@ import {
   buildPatientSearchName,
   normalizeSearchText,
 } from '../../utils/patientSearch';
+import { generatePatientNumber } from '../../utils/patientNumber';
 import { toIsoDateString } from '../../utils/dates';
 
 const FALLBACK_CURSOR_PREFIX = 'fallback:';
@@ -149,6 +150,7 @@ export class PouchPatientRepository {
       // Convert PatientDocument to Patient interface
       return {
         id: patientDoc._id,
+        patientNumber: patientDoc.patientNumber,
         firstName: patientDoc.firstName,
         middleName: patientDoc.middleName,
         lastName: patientDoc.lastName,
@@ -176,16 +178,32 @@ export class PouchPatientRepository {
           }
         : patientData;
 
+      const patientNumber = await this.allocatePatientNumber();
+
       return await storage.createDocument({
         type: 'patient',
         recordCount: 0,
         ...normalisedPatientData,
+        patientNumber,
         searchName: buildPatientSearchName(normalisedPatientData),
       });
     } catch (error) {
       console.error('Failed to create patient:', error);
       throw new Error('Failed to create patient');
     }
+  }
+
+  /** Allocates an unused 9-digit numeric Patient ID on this device. */
+  private async allocatePatientNumber(): Promise<string> {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const candidate = generatePatientNumber();
+      const matches = await this.storage.findDocuments<PatientDocument>(
+        { type: 'patient', patientNumber: candidate },
+        { limit: 1 }
+      );
+      if (matches.length === 0) return candidate;
+    }
+    throw new Error('Could not allocate a unique patient number');
   }
 
   async getPatient(id: string): Promise<Patient | null>;
