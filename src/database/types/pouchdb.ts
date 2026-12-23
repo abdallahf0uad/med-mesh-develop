@@ -37,6 +37,8 @@ export interface UserDocument extends BaseDocument {
 // Patient document with embedded relationships
 export interface PatientDocument extends BaseDocument {
   type: 'patient';
+  /** 9-digit numeric Patient ID shown in the UI (like a national ID number). */
+  patientNumber?: string;
   firstName: string;
   middleName?: string;
   lastName: string;
@@ -129,6 +131,12 @@ export const DATABASE_INDEXES: DatabaseIndex[] = [
     ddoc: 'patients',
     name: 'patient-index',
     index: { fields: ['type', 'firstName', 'lastName', 'createdAt'] }
+  },
+  {
+    // Unique numeric Patient ID lookup.
+    ddoc: 'patients',
+    name: 'patient-number-index',
+    index: { fields: ['type', 'patientNumber'] }
   },
   {
     // Resolves the single patient profile created by this device's user.

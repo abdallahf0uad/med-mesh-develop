@@ -7,6 +7,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { PatientDocument, UserDocument } from '../../src/database/types/pouchdb';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import { formatDate } from '../../src/utils/dates';
+import { formatPatientId } from '../../src/utils/patientNumber';
 
 export default function PatientDashboard() {
   const router = useRouter();
@@ -137,7 +138,7 @@ export default function PatientDashboard() {
                 {userData ? getFullName(userData) : 'Unknown Patient'}
               </Text>
               <Text style={styles.patientIdLabel}>Patient ID</Text>
-              <Text style={styles.patientId}>{patientData._id}</Text>
+              <Text style={styles.patientId}>{formatPatientId(patientData)}</Text>
               {patientData.dateOfBirth && (
                 <Text style={styles.patientDob}>
                   DOB: {formatDate(patientData.dateOfBirth)}

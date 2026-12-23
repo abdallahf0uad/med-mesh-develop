@@ -5,6 +5,7 @@ import { FlatList, Platform, StyleSheet, Text, TextInput, View, ActivityIndicato
 import { useDatabase } from '../../src/hooks/useDatabase';
 import { PatientDocument } from '../../src/database/types/pouchdb';
 import { formatFullName } from '../../src/utils/nameUtils';
+import { formatPatientId } from '../../src/utils/patientNumber';
 import { PatientListItem } from '../../src/components/list-items/PatientListItem';
 
 const PAGE_SIZE = 20;
@@ -151,6 +152,7 @@ export default function SearchPatient() {
     ({ item }: { item: PatientDocument }) => (
       <PatientListItem
         id={item._id}
+        displayId={formatPatientId(item)}
         name={formatFullName(item)}
         onPress={handlePatientClick}
       />

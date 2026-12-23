@@ -18,6 +18,7 @@ import { useNearbyConnection } from '../../context/NearbyConnectionContext';
 import { useDatabase } from '../../src/hooks/useDatabase';
 import { PatientDocument, MedicalRecordDocument } from '../../src/database/types/pouchdb';
 import { formatFullName } from '../../src/utils/nameUtils';
+import { formatPatientId } from '../../src/utils/patientNumber';
 import { PatientRecordListItem } from '../../src/components/list-items/PatientRecordListItem';
 import { RecordSearchResultItem } from '../../src/components/list-items/RecordSearchResultItem';
 
@@ -386,7 +387,7 @@ export default function PatientDetails() {
       <View style={styles.patientHeader}>
         <View>
           <Text style={styles.patientName}>{formatFullName(patient)}</Text>
-          <Text style={styles.patientId}>Patient ID: {patient._id}</Text>
+          <Text style={styles.patientId}>Patient ID: {formatPatientId(patient)}</Text>
         </View>
       </View>
 
