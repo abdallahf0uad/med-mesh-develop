@@ -16,7 +16,7 @@ export function AppLock({ children }: { children: React.ReactNode }) {
     <View style={styles.container}>
       <View style={styles.content}>{children}</View>
       {showLock && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="auto">
+        <View style={StyleSheet.absoluteFill}>
           <LockScreen />
         </View>
       )}
