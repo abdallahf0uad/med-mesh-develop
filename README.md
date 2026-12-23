@@ -75,6 +75,12 @@ npm run test:unit           # Unit tests
 npm run test:integration     # Integration tests
 ```
 
+## Live Web Demo
+
+The static web demo is deployed on GitHub Pages at
+**https://abdallahf0uad.github.io/med-mesh-develop/** (updated automatically on every push to `main`).
+Note: browser Nearby peer discovery is not available on web; device-to-device sync runs on Android.
+
 ## Documentation
 
 - **[SYNC.md](docs/SYNC.md)** - Device sync architecture, relay mode, and Nearby checklist
