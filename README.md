@@ -75,11 +75,10 @@ npm run test:unit           # Unit tests
 npm run test:integration     # Integration tests
 ```
 
-## Live Web Demo
+## Downloads & Live Demo
 
-The static web demo is deployed on GitHub Pages at
-**https://abdallahf0uad.github.io/med-mesh-develop/** (updated automatically on every push to `main`).
-Note: browser Nearby peer discovery is not available on web; device-to-device sync runs on Android.
+- **Android APK (internal build):** [med-mesh-v0.2.0.apk](https://github.com/abdallahf0uad/med-mesh-develop/releases/download/v0.2.0/med-mesh-v0.2.0.apk) — signed with the Android debug key, for internal testing.
+- **Web demo:** **https://abdallahf0uad.github.io/med-mesh-develop/** (updated automatically on every push to `main`). Nearby peer discovery is Android-only on web; device-to-device sync runs on Android.
 
 ## Documentation
 
