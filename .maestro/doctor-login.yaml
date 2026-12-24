@@ -1,23 +1,45 @@
 appId: com.thamidmiah05.medmesh
 ---
 # Doctor Login Flow
-# Tests: onboarding → password prompt → doctor dashboard
-# Requires: doctor-signup.yaml has just run (doctor profile + password exist in DB)
+# Requires: doctor-signup.yaml has just run (doctor profile + password exist).
+# Maestro's launchApp cold-starts the app, so the persisted session restores
+# behind the lock screen first.
 
-- runFlow: subflows/open-app.yaml
-- takeScreenshot: .maestro/screenshots/onboarding
-
-- assertVisible: "MedMesh"
-- assertVisible: "Doctor Login"
-- tapOn: "Doctor Login"
+- launchApp
+- assertVisible: "MedMesh Locked"
 - takeScreenshot: .maestro/screenshots/password-prompt
-
-- assertVisible: "Enter Password"
 - tapOn: "Password"
-- inputText: "password"
-- hideKeyboard
-- tapOn: "Submit"
+- inputText: "password123"
+- tapOn: "Unlock"
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Add Patient"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Backup & Restore"
+    direction: DOWN
+- assertVisible: "Backup & Restore"
+- takeScreenshot: .maestro/screenshots/doctor-dashboard
 
+# Sign out to clear the persisted session, then sign in again with the password.
+- scrollUntilVisible:
+    element: "Log Out"
+    direction: DOWN
+- tapOn: "Log Out"
+- tapOn:
+    text: "Log Out"
+    index: 1
+- waitForAnimationToEnd
+- assertVisible: "Doctor Login"
+
+- tapOn: "Doctor Login"
+- waitForAnimationToEnd
+- assertVisible: "Sign In"
+- tapOn: "Password"
+- inputText: "password123"
+- tapOn:
+    text: "Sign In"
+    index: 1
+- waitForAnimationToEnd
 - assertVisible: "Add Patient"
-- takeScreenshot: .maestro/screenshots/dashboard
+- takeScreenshot: .maestro/screenshots/doctor-login-dashboard

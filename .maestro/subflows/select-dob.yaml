@@ -1,0 +1,20 @@
+appId: com.thamidmiah05.medmesh
+---
+# Shared subflow: pick a date in the DatePickerModal calendar.
+# Required env: DOB_DAY (DD), DOB_MONTH (full name), DOB_MONTH_NUM (MM), DOB_YEAR (YYYY)
+# Dismiss any IME keyboard left open by inputText without pressing Android back.
+- tapOn: "Date of Birth *"
+- tapOn: "Select date of birth"
+- extendedWaitUntil:
+    visible: "Date of Birth"
+    timeout: 10000
+- tapOn: "Choose year"
+- repeat:
+    while:
+      notVisible: "${DOB_YEAR}"
+    commands:
+      - tapOn: "Previous"
+- tapOn: "${DOB_YEAR}"
+- tapOn: "Choose month"
+- tapOn: "${DOB_MONTH}"
+- tapOn: "${DOB_DAY}/${DOB_MONTH_NUM}/${DOB_YEAR}"

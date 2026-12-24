@@ -1,0 +1,63 @@
+appId: com.thamidmiah05.medmesh
+---
+# Doctor adds a patient and verifies it appears in Search Patients with a
+# numeric Patient ID. Requires: doctor-login.yaml has just run.
+
+- scrollUntilVisible:
+    element: "Add Patient"
+    direction: UP
+- assertVisible: "Add Patient"
+- tapOn: "Add Patient"
+- waitForAnimationToEnd
+- assertVisible: "First Name *"
+- tapOn: "Enter first name"
+- inputText: "Alice"
+- tapOn: "Enter last name"
+- inputText: "Johnson"
+
+- runFlow:
+    file: subflows/select-dob.yaml
+    env:
+      DOB_DAY: "22"
+      DOB_MONTH: "March"
+      DOB_MONTH_NUM: "03"
+      DOB_YEAR: "1990"
+
+- scrollUntilVisible:
+    element: "Select Gender"
+    direction: DOWN
+    visibilityPercentage: 30
+- tapOn: "Select Gender"
+- tapOn: "Female"
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element: "(555) 123-4567"
+    direction: DOWN
+- tapOn: "(555) 123-4567"
+- inputText: "5551111111"
+
+- scrollUntilVisible:
+    element: "Save Patient"
+    direction: DOWN
+- tapOn: "Save Patient"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Search Patients"
+    timeout: 20000
+- takeScreenshot: .maestro/screenshots/doctor-dashboard-after-add
+
+- tapOn: "Search Patients"
+- waitForAnimationToEnd
+- assertVisible: "Search Patient"
+- extendedWaitUntil:
+    visible: "Alice Johnson"
+    timeout: 20000
+- assertVisible: "Patient ID: [0-9]{9}"
+- takeScreenshot: .maestro/screenshots/persistence-all-patients-found
+
+- tapOn: "Alice Johnson"
+- waitForAnimationToEnd
+- assertVisible: "Alice Johnson"
+- assertVisible: "Patient ID: [0-9]{9}"
+- takeScreenshot: .maestro/screenshots/doctor-patient-details

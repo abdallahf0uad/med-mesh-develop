@@ -1,33 +1,40 @@
 appId: com.thamidmiah05.medmesh
 ---
 # Patient Login Flow
-# Creates a patient via signup, then logs in and verifies the patient dashboard.
-# Relies on run-all.sh having pm-cleared the app before this test, so the slate is fresh.
+# Requires: patient-signup.yaml has just run (patient profile + password + active session).
+# Cold start shows the lock screen; unlock, sign out, then sign in with password.
 
-- runFlow: subflows/open-app.yaml
+- launchApp
+- assertVisible: "MedMesh Locked"
+- tapOn: "Password"
+- inputText: "password123"
+- tapOn: "Unlock"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Patient ID"
+    timeout: 30000
+- assertVisible: "Backup & Restore"
 
-- runFlow:
-    file: subflows/signup-patient.yaml
-    env:
-      FIRST_NAME: "Dana"
-      LAST_NAME: "Park"
-      DOB: "06/10/1992"
-      GENDER: "Female"
-      PHONE: "5554441234"
-
-- assertVisible: "MedMesh"
+- scrollUntilVisible:
+    element: "Log Out"
+    direction: DOWN
+- tapOn: "Log Out"
+- tapOn:
+    text: "Log Out"
+    index: 1
+- waitForAnimationToEnd
 - assertVisible: "Patient Login"
+
 - tapOn: "Patient Login"
 - waitForAnimationToEnd
+- assertVisible: "Sign In"
 - takeScreenshot: .maestro/screenshots/patient-login-password
-
-- assertVisible: "Enter Password"
 - tapOn: "Password"
-- inputText: "password"
-- hideKeyboard
-- tapOn: "Submit"
+- inputText: "password123"
+- tapOn:
+    text: "Sign In"
+    index: 1
 - waitForAnimationToEnd
-
 - assertVisible: "View Medical Records"
-- assertVisible: "Profile Settings"
+- assertVisible: "Backup & Restore"
 - takeScreenshot: .maestro/screenshots/patient-login-dashboard

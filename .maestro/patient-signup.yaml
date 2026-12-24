@@ -1,7 +1,7 @@
 appId: com.thamidmiah05.medmesh
 ---
 # Patient Sign Up Flow
-# Tests: onboarding → fill patient form → create password → success screen
+# Tests: onboarding -> fill patient form (calendar DOB) -> create password -> success screen
 
 - runFlow: subflows/open-app.yaml
 - takeScreenshot: .maestro/screenshots/patient-signup-onboarding
@@ -14,17 +14,16 @@ appId: com.thamidmiah05.medmesh
 - assertVisible: "Add Patient"
 - tapOn: "Enter first name"
 - inputText: "Alice"
-- hideKeyboard
 - tapOn: "Enter last name"
 - inputText: "Johnson"
-- hideKeyboard
-- scrollUntilVisible:
-    element: "MM/DD/YYYY"
-    direction: DOWN
-- tapOn: "MM/DD/YYYY"
-- inputText: "03/22/1990"
-- hideKeyboard
-- waitForAnimationToEnd
+
+- runFlow:
+    file: subflows/select-dob.yaml
+    env:
+      DOB_DAY: "22"
+      DOB_MONTH: "March"
+      DOB_MONTH_NUM: "03"
+      DOB_YEAR: "1990"
 
 - scrollUntilVisible:
     element: "Select Gender"
@@ -39,47 +38,42 @@ appId: com.thamidmiah05.medmesh
     direction: DOWN
 - tapOn: "(555) 123-4567"
 - inputText: "5559876543"
-- hideKeyboard
-- waitForAnimationToEnd
 
 - takeScreenshot: .maestro/screenshots/patient-form-filled
 
+- scrollUntilVisible:
+    element: "Continue"
+    direction: DOWN
 - tapOn: "Continue"
 - waitForAnimationToEnd
 - takeScreenshot: .maestro/screenshots/patient-after-continue
 
-- runFlow:
-    when:
-      visible: "Error"
-    commands:
-      - takeScreenshot: .maestro/screenshots/patient-error-alert
-      - tapOn: "OK"
-      - waitForAnimationToEnd
-- runFlow:
-    when:
-      visible: "Missing Information"
-    commands:
-      - takeScreenshot: .maestro/screenshots/patient-missing-fields
-      - tapOn: "OK"
-      - waitForAnimationToEnd
-
 # Patient-signup shows a success message then navigates to Create Password after ~1.5s.
 - extendedWaitUntil:
     visible: "Create Password"
-    timeout: 10000
+    timeout: 15000
 - takeScreenshot: .maestro/screenshots/patient-create-password
 
 - tapOn: "Enter your password"
 - eraseText: 20
 - inputText: "password123"
-- hideKeyboard
 - tapOn: "Confirm your password"
 - eraseText: 20
 - inputText: "password123"
-- hideKeyboard
 - takeScreenshot: .maestro/screenshots/patient-before-create-account
 - tapOn: "Create Account"
 - waitForAnimationToEnd
 
 - assertVisible: "Successfully Added Patient"
 - takeScreenshot: .maestro/screenshots/patient-signup-success
+
+# Continue to Login after sign-up now lands on the onboarding screen with an
+# active session; tapping Patient Login goes straight to the dashboard.
+- tapOn: "Continue to Login"
+- waitForAnimationToEnd
+- assertVisible: "Patient Login"
+- tapOn: "Patient Login"
+- waitForAnimationToEnd
+- assertVisible: "Patient ID"
+- assertVisible: "Backup & Restore"
+- takeScreenshot: .maestro/screenshots/patient-dashboard

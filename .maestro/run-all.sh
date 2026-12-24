@@ -74,19 +74,18 @@ adb install -r "$APK_PATH" >/dev/null
 echo "  OK: emulator online, APK installed"
 
 # ----- Suite -----
-# Order: doctor-signup persists the doctor profile; doctor-login + patient-persistence
-# both reuse it. After that block, pm clear before the patient-only tests so the patient
-# slate is fresh.
+# Order: doctor-signup creates the doctor profile; doctor-login (which covers
+# cold-start session lock, sign out and password sign in) and doctor-add-patient
+# reuse it. After that block, pm clear before the patient-only tests so the
+# patient slate is fresh.
 
 reset_app
 run_test doctor-signup
 run_test doctor-login
-run_test patient-persistence
+run_test doctor-add-patient
 
 reset_app
 run_test patient-signup
-
-reset_app
 run_test patient-login
 
 # ----- Summary -----
