@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useDatabase } from '../../src/hooks/useDatabase';
 import { useAuth } from '../../src/context/AuthContext';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
+import { ActionIcon, ActionIconName } from '../../components/ActionIcon';
 import { formatDeviceId } from '../../src/utils/deviceNumber';
 
 export default function DoctorDashboard() {
@@ -76,6 +77,7 @@ export default function DoctorDashboard() {
       title: 'Log Out',
       subtitle: 'Sign out of this device',
       action: handleLogout,
+      icon: 'logout' as ActionIconName,
       color: '#D64545'
     }
   ];
@@ -117,7 +119,11 @@ export default function DoctorDashboard() {
                 <Text style={styles.cardSubtitle}>{item.subtitle}</Text>
               </View>
               <View style={styles.cardArrow}>
-                <Text style={styles.arrowText}>→</Text>
+                <ActionIcon
+                  name={item.icon ?? 'enter'}
+                  size={20}
+                  color={item.title === 'Log Out' ? '#D64545' : '#5A7378'}
+                />
               </View>
             </TouchableOpacity>
           ))}

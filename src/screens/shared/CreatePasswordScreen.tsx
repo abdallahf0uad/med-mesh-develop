@@ -1,5 +1,6 @@
 import { Fonts } from '../../../constants/Fonts';
 import { useRouter } from 'expo-router';
+import { ActionIcon } from '../../../components/ActionIcon';
 import React, { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
@@ -162,6 +163,7 @@ export default function CreatePasswordScreen({ role }: CreatePasswordScreenProps
           disabled={saving}
         >
           <Text style={styles.cancelButtonText}>Back</Text>
+          <ActionIcon name="back" size={18} color="#ffffff" style={{ marginLeft: 8 }} />
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.submitButton, saving && styles.submitButtonDisabled]}
@@ -323,7 +325,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 18,
     borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: '#12343B',
     shadowOffset: {
       width: 0,

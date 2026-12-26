@@ -75,5 +75,14 @@ jest.mock('expo-local-authentication', () => ({
   authenticateAsync: jest.fn(async () => ({ success: false })),
 }));
 
+jest.mock('@expo/vector-icons', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    Ionicons: ({ accessibilityLabel, testID, style }: any) =>
+      React.createElement(View, { accessibilityLabel, testID, style }),
+  };
+});
+
 // Silence the expected React Native act() noise in render tests.
 globalThis.__DEV__ = true;

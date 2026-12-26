@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
+import { ActionIcon } from '../components/ActionIcon';
 import PasswordPrompt from '../components/PasswordPrompt';
 import { AuthRole, useAuth } from '../src/context/AuthContext';
 import { useDatabase } from '../src/context/DatabaseContext';
@@ -180,6 +181,7 @@ export default function Onboarding() {
             style={styles.loginButton}
             onPress={() => openLogin('doctor')}
           >
+            <ActionIcon name="login" size={18} />
             <Text style={styles.loginButtonText}>Doctor Login</Text>
           </TouchableOpacity>
 
@@ -187,6 +189,7 @@ export default function Onboarding() {
             style={styles.loginButton}
             onPress={() => openLogin('patient')}
           >
+            <ActionIcon name="login" size={18} />
             <Text style={styles.loginButtonText}>Patient Login</Text>
           </TouchableOpacity>
 
@@ -319,7 +322,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 32,
     borderRadius: 10,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    alignSelf: 'stretch',
     marginBottom: 8,
     borderWidth: 2,
     borderColor: '#0F8B8D',

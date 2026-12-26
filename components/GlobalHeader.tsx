@@ -4,6 +4,7 @@ import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'reac
 import { useNearbyConnection } from '../context/NearbyConnectionContext';
 import { useAuth } from '../src/context/AuthContext';
 import PasswordPrompt from './PasswordPrompt';
+import { ActionIcon } from './ActionIcon';
 
 export default function GlobalHeader() {
   const router = useRouter();
@@ -91,6 +92,7 @@ export default function GlobalHeader() {
         </View>
       ) : (
         <TouchableOpacity style={styles.connectButton} onPress={handleConnect}>
+          <ActionIcon name="login" size={16} color="#ffffff" style={{ marginRight: 6 }} />
           <Text style={styles.buttonText}>Connect</Text>
         </TouchableOpacity>
       )}
@@ -137,6 +139,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F8B8D',
     padding: 10,
     borderRadius: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   buttonText: {
     color: '#fff',

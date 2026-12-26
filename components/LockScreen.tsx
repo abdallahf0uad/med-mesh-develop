@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { ActionIcon } from './ActionIcon';
 import { isBiometricUnlockAvailable } from '../src/auth/biometrics';
 import { useAuth } from '../src/context/AuthContext';
 
@@ -143,7 +144,10 @@ export default function LockScreen() {
             {submitting ? (
               <ActivityIndicator color="#ffffff" size="small" />
             ) : (
-              <Text style={styles.unlockButtonText}>Unlock</Text>
+              <>
+                <ActionIcon name="unlock" size={18} color="#ffffff" style={styles.buttonIcon} />
+                <Text style={styles.unlockButtonText}>Unlock</Text>
+              </>
             )}
           </TouchableOpacity>
 
@@ -166,6 +170,7 @@ export default function LockScreen() {
             onPress={handleSignOut}
             disabled={busy}
           >
+            <ActionIcon name="logout" size={16} color="#5A7378" style={styles.buttonIcon} />
             <Text style={styles.signOutButtonText}>Sign out</Text>
           </TouchableOpacity>
         </View>
@@ -250,6 +255,7 @@ const styles = StyleSheet.create({
     minHeight: 50,
     backgroundColor: '#0F8B8D',
     borderRadius: 10,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
@@ -284,6 +290,12 @@ const styles = StyleSheet.create({
     marginTop: 18,
     paddingVertical: 10,
     paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonIcon: {
+    marginRight: 8,
   },
   signOutButtonText: {
     color: '#5A7378',

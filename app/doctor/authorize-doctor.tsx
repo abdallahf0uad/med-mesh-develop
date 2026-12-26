@@ -1,5 +1,6 @@
 import { Fonts } from '../../constants/Fonts';
 import { useRouter } from 'expo-router';
+import { ActionIcon } from '../../components/ActionIcon';
 import React from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNearbyConnection } from '../../context/NearbyConnectionContext';
@@ -23,8 +24,8 @@ export default function AuthorizeDoctor() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Text style={styles.backButtonText}>←</Text>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton} accessibilityLabel="Back">
+          <ActionIcon name="back" size={22} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>doctor/authorize-doctor</Text>
       </View>

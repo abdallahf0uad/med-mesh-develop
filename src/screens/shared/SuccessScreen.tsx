@@ -1,5 +1,6 @@
 import { Fonts } from '../../../constants/Fonts';
 import { useRouter } from 'expo-router';
+import { ActionIcon } from '../../../components/ActionIcon';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppRole } from '../../types/profile';
@@ -47,6 +48,7 @@ export default function SuccessScreen({ role }: SuccessScreenProps) {
             style={styles.continueButton}
             onPress={handleContinue}
           >
+            <ActionIcon name="login" size={18} color="#ffffff" style={{ marginRight: 8 }} />
             <Text style={styles.continueButtonText}>Continue to Login</Text>
           </TouchableOpacity>
 
@@ -54,6 +56,7 @@ export default function SuccessScreen({ role }: SuccessScreenProps) {
             style={styles.homeButton}
             onPress={handleBackToHome}
           >
+            <ActionIcon name="home" size={18} color="#0F8B8D" style={{ marginRight: 8 }} />
             <Text style={styles.homeButtonText}>Back to Home</Text>
           </TouchableOpacity>
         </View>
@@ -139,7 +142,9 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     paddingHorizontal: 32,
     borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: '#0F8B8D',
     shadowOffset: {
       width: 0,
@@ -161,7 +166,9 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 32,
     borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 2,
     borderColor: '#D6E6E8',
     shadowColor: '#12343B',

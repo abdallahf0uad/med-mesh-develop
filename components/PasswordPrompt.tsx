@@ -1,5 +1,6 @@
 import { Fonts } from '../constants/Fonts';
 import React, { useEffect, useState } from 'react';
+import { ActionIcon } from './ActionIcon';
 import {
   ActivityIndicator,
   Modal,
@@ -117,6 +118,7 @@ export default function PasswordPrompt({
             )}
           </TouchableOpacity>
           <TouchableOpacity style={styles.backButton} onPress={handleClose} disabled={submitting}>
+            <ActionIcon name="back" size={16} color="#ffffff" style={{ marginRight: 8 }} />
             <Text style={styles.backButtonText}>Cancel</Text>
           </TouchableOpacity>
         </View>
@@ -195,7 +197,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginTop: 10,
     width: '100%',
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   backButtonText: {
     color: '#fff',

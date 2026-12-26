@@ -8,6 +8,7 @@ import { PatientDocument, UserDocument } from '../../src/database/types/pouchdb'
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import { formatDate } from '../../src/utils/dates';
 import { formatPatientId } from '../../src/utils/patientNumber';
+import { ActionIcon, ActionIconName } from '../../components/ActionIcon';
 
 export default function PatientDashboard() {
   const router = useRouter();
@@ -112,6 +113,7 @@ export default function PatientDashboard() {
       title: 'Log Out',
       subtitle: 'Sign out of this device',
       action: handleLogout,
+      icon: 'logout' as ActionIconName,
       color: '#D64545'
     }
   ];
@@ -168,7 +170,11 @@ export default function PatientDashboard() {
                 <Text style={styles.cardSubtitle}>{item.subtitle}</Text>
               </View>
               <View style={styles.cardArrow}>
-                <Text style={styles.arrowText}>→</Text>
+                <ActionIcon
+                  name={item.icon ?? 'enter'}
+                  size={20}
+                  color={item.title === 'Log Out' ? '#D64545' : '#5A7378'}
+                />
               </View>
             </TouchableOpacity>
           ))}

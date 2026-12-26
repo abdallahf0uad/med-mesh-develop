@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { ActionIcon } from '../../../components/ActionIcon';
 import { validateBackupPassphrase } from '../../backup/backupCodec';
 import {
   createEncryptedBackup,
@@ -198,7 +199,8 @@ export default function BackupScreen() {
     >
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={goBack} disabled={busy}>
-          <Text style={styles.backButtonText}>← Back</Text>
+          <ActionIcon name="back" size={20} style={styles.backButtonIcon} />
+          <Text style={styles.backButtonText}>Back</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Backup &amp; Restore</Text>
         <View style={styles.headerSpacer} />
@@ -363,6 +365,11 @@ const styles = StyleSheet.create({
   backButton: {
     minWidth: 80,
     paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  backButtonIcon: {
+    marginRight: 6,
   },
   backButtonText: {
     color: '#0F8B8D',
