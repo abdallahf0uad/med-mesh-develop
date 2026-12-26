@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, ScrollView, TextInput, Modal, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { PouchMedicalRecordRepository, PouchUserRepository } from '../../src/database/repositories';
+import { BackButton } from '../../components/BackButton';
 
 export default function AddRecordScreen() {
   const router = useRouter();
@@ -181,9 +182,7 @@ export default function AddRecordScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Add New Medical Record</Text>
-          <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
-            <Text style={styles.closeButtonText}>×</Text>
-          </TouchableOpacity>
+          <BackButton accessibilityLabel="Close" />
         </View>
 
         {/* Tabs */}

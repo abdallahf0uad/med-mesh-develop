@@ -4,6 +4,7 @@ import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View 
 import { PouchUserRepository } from '../../src/database/repositories';
 import { User } from '../../src/database/types';
 import { formatDate, parseDateOfBirth, toIsoDateString } from '../../src/utils/dates';
+import { BackButton } from '../../components/BackButton';
 
 interface ProfileFormData {
   personalInfo: {
@@ -211,6 +212,7 @@ export default function ViewProfile() {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
+          <BackButton />
           <View style={styles.headerContent}>
             <Text style={styles.headerTitle}>My Profile</Text>
             <Text style={styles.headerSubtitle}>

@@ -1,7 +1,6 @@
 import { Fonts } from '../../constants/Fonts';
-import { useRouter } from 'expo-router';
-import { ActionIcon } from '../../components/ActionIcon';
 import React from 'react';
+import { BackButton } from '../../components/BackButton';
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNearbyConnection } from '../../context/NearbyConnectionContext';
 
@@ -17,16 +16,13 @@ const useNearbyConnectionFallback = () => ({
 const useConnection = Platform.OS === 'web' ? useNearbyConnectionFallback : useNearbyConnection;
 
 export default function AuthorizeDoctor() {
-  const router = useRouter();
   const { nearbyPeers, connectedPeer, connectionStatus, connectToPeer, disconnect } = useConnection();
 
   return (
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton} accessibilityLabel="Back">
-          <ActionIcon name="back" size={22} />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>doctor/authorize-doctor</Text>
       </View>
 

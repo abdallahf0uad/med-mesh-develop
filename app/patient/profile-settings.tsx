@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { PouchUserRepository } from '../../src/database/repositories';
 import { User } from '../../src/database/types';
 import { parseDateOfBirth, toIsoDateString } from '../../src/utils/dates';
+import { BackButton } from '../../components/BackButton';
 
 interface ProfileFormData {
   firstName: string;
@@ -151,6 +152,7 @@ export default function ProfileSettingsScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
+        <BackButton />
         <Text style={styles.headerTitle}>Profile Settings</Text>
         <TouchableOpacity
           style={styles.saveButton}

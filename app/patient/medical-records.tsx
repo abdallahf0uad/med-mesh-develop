@@ -6,6 +6,7 @@ import { useDatabase } from '../../src/hooks/useDatabase';
 import { MedicalRecordDocument, UserDocument } from '../../src/database/types/pouchdb';
 import { formatDateTime } from '../../src/utils/dates';
 import { MedicalRecordListItem } from '../../src/components/list-items/MedicalRecordListItem';
+import { BackButton } from '../../components/BackButton';
 
 const PAGE_SIZE = 20;
 
@@ -214,6 +215,7 @@ export default function MedicalRecordsScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
+        <BackButton />
         <View style={styles.patientInfo}>
           <Text style={styles.patientName}>
             {loading ? 'Loading...' : getFullName(userData)}

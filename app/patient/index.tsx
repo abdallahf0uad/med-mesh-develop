@@ -9,6 +9,7 @@ import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import { formatDate } from '../../src/utils/dates';
 import { formatPatientId } from '../../src/utils/patientNumber';
 import { ActionIcon, ActionIconName } from '../../components/ActionIcon';
+import { BackButton } from '../../components/BackButton';
 
 export default function PatientDashboard() {
   const router = useRouter();
@@ -60,10 +61,6 @@ export default function PatientDashboard() {
 
     const parts = [user.firstName, user.middleName, user.lastName].filter(Boolean);
     return parts.join(' ');
-  };
-
-  const handleBack = () => {
-    router.push('/main-access');
   };
 
   const handleLogout = () => {
@@ -124,6 +121,7 @@ export default function PatientDashboard() {
         {/* Header */}
         <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <View style={styles.headerContent}>
+            <BackButton fallback="/main-access" />
           </View>
         </View>
 

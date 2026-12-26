@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpa
 import { useNearbyConnection } from '../../context/NearbyConnectionContext';
 import { useAuth } from '../../src/context/AuthContext';
 import { useSync } from '../../src/hooks/useSync';
+import { BackButton } from '../../components/BackButton';
 
 // Fallback used on web, where the nearby-connection provider is not mounted.
 const useNearbyConnectionFallback = () => ({
@@ -74,7 +75,7 @@ export default function SyncScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Sync with Patient</Text>
-        <View style={styles.placeholder} />
+        <BackButton />
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>

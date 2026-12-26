@@ -6,6 +6,7 @@ import { useDatabase } from '../../src/hooks/useDatabase';
 import { useAuth } from '../../src/context/AuthContext';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import { ActionIcon, ActionIconName } from '../../components/ActionIcon';
+import { BackButton } from '../../components/BackButton';
 import { formatDeviceId } from '../../src/utils/deviceNumber';
 
 export default function DoctorDashboard() {
@@ -13,10 +14,6 @@ export default function DoctorDashboard() {
   const { signOut } = useAuth();
   const { currentUser } = useDatabase();
   const { scale } = useResponsive();
-
-  const handleBack = () => {
-    router.push('/main-access');
-  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -88,6 +85,7 @@ export default function DoctorDashboard() {
         {/* Header */}
         <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <View style={styles.headerContent}>
+            <BackButton fallback="/main-access" />
           </View>
         </View>
 

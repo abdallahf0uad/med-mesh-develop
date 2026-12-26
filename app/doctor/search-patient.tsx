@@ -7,6 +7,7 @@ import { PatientDocument } from '../../src/database/types/pouchdb';
 import { formatFullName } from '../../src/utils/nameUtils';
 import { formatPatientId } from '../../src/utils/patientNumber';
 import { PatientListItem } from '../../src/components/list-items/PatientListItem';
+import { BackButton } from '../../components/BackButton';
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -162,14 +163,11 @@ export default function SearchPatient() {
 
   const keyExtractor = useCallback((item: PatientDocument) => item._id, []);
 
-  const handleBack = () => {
-    router.back();
-  };
-
   return (
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
+        <BackButton />
         <View style={styles.headerContent}>
           <Text style={styles.headerTitle}>Search Patient</Text>
           <Text style={styles.headerSubtitle}>

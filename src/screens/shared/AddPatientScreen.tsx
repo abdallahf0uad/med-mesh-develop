@@ -16,6 +16,7 @@ import {
   Platform,
 } from 'react-native';
 import DatePickerModal from '../../../components/DatePickerModal';
+import { BackButton } from '../../../components/BackButton';
 import { useDatabase } from '../../hooks/useDatabase';
 import { useAuth } from '../../context/AuthContext';
 import { scaleSize, useResponsive } from '../../utils/responsive';
@@ -273,6 +274,7 @@ export default function AddPatientScreen({ role }: AddPatientScreenProps) {
       <ScrollView style={styles.scrollView}>
         {/* Header */}
         <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
+          <BackButton />
           <Text style={styles.title}>{title}</Text>
           {description ? <Text style={styles.description}>{description}</Text> : null}
         </View>

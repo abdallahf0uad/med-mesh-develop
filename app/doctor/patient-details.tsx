@@ -21,6 +21,7 @@ import { formatFullName } from '../../src/utils/nameUtils';
 import { formatPatientId } from '../../src/utils/patientNumber';
 import { PatientRecordListItem } from '../../src/components/list-items/PatientRecordListItem';
 import { RecordSearchResultItem } from '../../src/components/list-items/RecordSearchResultItem';
+import { BackButton } from '../../components/BackButton';
 
 const PAGE_SIZE = 20;
 
@@ -385,6 +386,7 @@ export default function PatientDetails() {
     <View style={styles.container}>
       {/* Patient Header */}
       <View style={styles.patientHeader}>
+        <BackButton />
         <View>
           <Text style={styles.patientName}>{formatFullName(patient)}</Text>
           <Text style={styles.patientId}>Patient ID: {formatPatientId(patient)}</Text>
