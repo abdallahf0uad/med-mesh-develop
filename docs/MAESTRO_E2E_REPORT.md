@@ -33,10 +33,13 @@
 
 ## 4. التحقق
 - **محلياً على إيمولاتور أندرويد بـ Maestro CLI 2.14.0**: **5/5 فلوهات ناجحة** (`doctor-signup`, `doctor-login`, `doctor-add-patient`, `patient-signup`, `patient-login`) على الـ APK المبني نفسه، بما فيها اختبار التقويم، القفل عند الإقلاع البارد، فتح القفل، تسجيل الخروج/الدخول، إضافة مريض، والبحث برقم المريض التساعي.
-- **CI (أول تشغيل بعد النقل)**: الـ workflow بدأ فعلاً بدل `pending`، وبنى الـ APK بنجاح (15m33s على أول تشغيل بارد، والكاش جاهز للتشغيلات التالية)، لكن الإيمولاتور رفض الإقلاع على Ubuntu لغياب KVM: `Software CPU emulation (-accel off) is not supported`. **الإصلاح**: إضافة `ANDROID_I_WANT_MY_TCG=yes` لتفعيل محاكاة TCG البرمجية + رفع `emulator-boot-timeout` إلى 900s و`timeout-minutes` إلى 90، ثم إعادة التشغيل.
+- **CI (تشغيلان فعليان بعد النقل)**: الـ workflow لم يعد `pending`، وبنى الـ APK بنجاح في المرتين. أول تشغيل فشل عند إقلاع الإيمولاتور لغياب KVM → أُضيف `ANDROID_I_WANT_MY_TCG=yes`. التشغيل الثاني إقلع وشغّل الفلوهات، لكن المحاكاة البرمجية (TCG) على Ubuntu-Hosted بطيئة جداً (أكثر من 25 دقيقة للبناء + الإقلاع + الفلوهات).
 
-## 5. التوصية
-الاستمرار بالخيار 1، مع إضافة كاش Gradle لتسريع التشغيلات اللاحقة. إذا رُغب في إبقاء CI خفيفاً، يُحوَّل الـ workflow إلى `workflow_dispatch` فقط مع الإبقاء على الفلوهات المحدّثة جاهزة.
+## 5. القرار النهائي
+**Maestro E2E يعمل يدوياً فقط (`workflow_dispatch`)** مع الإبقاء على الفلوهات المحدّثة والـ workflow الجاهز على `ubuntu-latest` + TCG:
+- لم يعد هناك Job `pending` أو أحمر على كل push، وCI يبقى سريعاً (~2 دقيقة) وأخضر.
+- عند الحاجة لفحص جهاز كامل، يُشغَّل يدوياً من تبويب Actions ← `Maestro E2E` ← `Run workflow`.
+- بدائل مستقبلية لو أُريد التشغيل التلقائي: Maestro Cloud (مفتاح/اشتراك) أو `macos-latest`_hosted بتسريع عتادي.
 
 ## مراسلة جاهزة لصاحب المشروع (English)
-> The Maestro E2E job was permanently queued because it required a self-hosted macOS runner with none registered (`runners = 0`). I moved it to a GitHub-hosted Ubuntu runner with an Android emulator (API 34) and updated the flows to match the current app (calendar date picker, session lock on cold start, numeric Patient ID, single profile per device). This gives real end-to-end coverage on every app-code push without needing external hardware or accounts. Local Maestro validation is in progress before pushing.
+> The Maestro E2E job was permanently queued because it required a self-hosted macOS runner with none registered (`runners = 0`). I moved it to a GitHub-hosted Ubuntu runner with an Android emulator (API 34) and updated all flows to match the current app (calendar date picker, session lock on cold start, numeric Patient ID, single profile per device); all 5 flows passed locally. Because GitHub-hosted Ubuntu has no KVM, TCG software emulation makes a full run take 25+ minutes, so E2E is now manual-only (`workflow_dispatch`) to keep CI fast and green — trigger it from Actions → Maestro E2E → Run workflow whenever needed.

@@ -1,26 +1,9 @@
 name: Maestro E2E
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'app/**'
-      - 'components/**'
-      - 'src/**'
-      - '.maestro/**'
-      - 'app.json'
-      - 'package*.json'
-      - '.github/workflows/maestro.yml'
-  pull_request:
-    paths:
-      - 'app/**'
-      - 'components/**'
-      - 'src/**'
-      - '.maestro/**'
-      - 'app.json'
-      - 'package*.json'
-      - '.github/workflows/maestro.yml'
+  # Manual-only: GitHub-hosted Ubuntu has no KVM, so the emulated Android E2E
+  # suite takes ~25+ minutes via TCG. Keep CI fast and green on every push;
+  # run E2E on demand with "Run workflow" whenever a full device pass is wanted.
   workflow_dispatch:
     inputs:
       force_rebuild:
