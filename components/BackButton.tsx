@@ -9,17 +9,20 @@ export function BackButton({
   size = 24,
   color = '#0F8B8D',
   accessibilityLabel = 'Back',
+  floating = false,
 }: {
   fallback?: string;
   size?: number;
   color?: string;
   accessibilityLabel?: string;
+  /** Pins the button to the top-left corner of a centered header. */
+  floating?: boolean;
 }) {
   const router = useRouter();
 
   return (
     <TouchableOpacity
-      style={styles.button}
+      style={[styles.button, floating && styles.floating]}
       onPress={() =>
         router.canGoBack() ? router.back() : router.replace(fallback as never)
       }
@@ -39,5 +42,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 18,
+  },
+  floating: {
+    position: 'absolute',
+    left: 12,
+    top: 12,
+    zIndex: 2,
   },
 });

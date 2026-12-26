@@ -215,7 +215,7 @@ export default function MedicalRecordsScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <BackButton />
+        <BackButton floating />
         <View style={styles.patientInfo}>
           <Text style={styles.patientName}>
             {loading ? 'Loading...' : getFullName(userData)}

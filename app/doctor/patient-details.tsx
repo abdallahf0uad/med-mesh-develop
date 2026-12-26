@@ -386,7 +386,7 @@ export default function PatientDetails() {
     <View style={styles.container}>
       {/* Patient Header */}
       <View style={styles.patientHeader}>
-        <BackButton />
+        <BackButton floating />
         <View>
           <Text style={styles.patientName}>{formatFullName(patient)}</Text>
           <Text style={styles.patientId}>Patient ID: {formatPatientId(patient)}</Text>

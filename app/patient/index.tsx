@@ -121,7 +121,7 @@ export default function PatientDashboard() {
         {/* Header */}
         <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
           <View style={styles.headerContent}>
-            <BackButton fallback="/main-access" />
+            <BackButton fallback="/main-access" floating />
           </View>
         </View>
 

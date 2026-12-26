@@ -74,8 +74,8 @@ export default function SyncScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Sync with Patient</Text>
         <BackButton />
+        <Text style={styles.headerTitle}>Sync with Patient</Text>
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>

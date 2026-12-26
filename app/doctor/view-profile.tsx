@@ -212,7 +212,7 @@ export default function ViewProfile() {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <BackButton />
+          <BackButton floating />
           <View style={styles.headerContent}>
             <Text style={styles.headerTitle}>My Profile</Text>
             <Text style={styles.headerSubtitle}>

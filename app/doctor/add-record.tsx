@@ -181,8 +181,8 @@ export default function AddRecordScreen() {
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Add New Medical Record</Text>
           <BackButton accessibilityLabel="Close" />
+          <Text style={styles.headerTitle}>Add New Medical Record</Text>
         </View>
 
         {/* Tabs */}

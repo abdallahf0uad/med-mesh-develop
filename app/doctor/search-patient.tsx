@@ -167,7 +167,7 @@ export default function SearchPatient() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <BackButton />
+        <BackButton floating />
         <View style={styles.headerContent}>
           <Text style={styles.headerTitle}>Search Patient</Text>
           <Text style={styles.headerSubtitle}>

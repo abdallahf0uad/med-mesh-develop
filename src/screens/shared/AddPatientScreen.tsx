@@ -274,7 +274,7 @@ export default function AddPatientScreen({ role }: AddPatientScreenProps) {
       <ScrollView style={styles.scrollView}>
         {/* Header */}
         <View style={[styles.header, { padding: scaleSize(16, scale) }]}>
-          <BackButton />
+          <BackButton floating />
           <Text style={styles.title}>{title}</Text>
           {description ? <Text style={styles.description}>{description}</Text> : null}
         </View>
