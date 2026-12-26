@@ -7,6 +7,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useDatabase } from '../../src/context/DatabaseContext';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
 import { parseDateOfBirth, toIsoDateString } from '../../src/utils/dates';
+import { generateDeviceNumber } from '../../src/utils/deviceNumber';
 import {
   firstError,
   normalizeName,
@@ -186,7 +187,7 @@ export default function AddDoctorProfile() {
       }
 
       // Keep the original device id so previously created records stay linked.
-      const deviceId = existingOwner?.deviceId ?? `device-${Date.now()}`;
+      const deviceId = existingOwner?.deviceId ?? generateDeviceNumber();
       const dateOfBirth = parseDateOfBirth(formData.dateOfBirth);
       const dateOfBirthValue = dateOfBirth ? toIsoDateString(dateOfBirth) : undefined;
 

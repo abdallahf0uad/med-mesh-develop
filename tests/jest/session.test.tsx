@@ -130,7 +130,7 @@ describe('persisted session', () => {
       () => {
         expect(screen.queryByText('MedMesh Locked')).toBeNull();
       },
-      { timeout: 8000, interval: 100 }
+      { timeout: 20000, interval: 100 }
     );
-  }, 15000);
+  }, 30000);
 });

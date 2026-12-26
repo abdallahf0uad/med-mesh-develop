@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useDatabase } from '../../src/hooks/useDatabase';
 import { useAuth } from '../../src/context/AuthContext';
 import { scaleSize, useResponsive } from '../../src/utils/responsive';
+import { formatDeviceId } from '../../src/utils/deviceNumber';
 
 export default function DoctorDashboard() {
   const router = useRouter();
@@ -96,7 +97,7 @@ export default function DoctorDashboard() {
             </Text>
             <Text style={styles.doctorIdLabel}>Device ID</Text>
             <Text style={styles.doctorId}>
-              {currentUser ? currentUser.deviceId : 'Loading...'}
+              {currentUser ? formatDeviceId(currentUser.deviceId) : 'Loading...'}
             </Text>
           </View>
         </View>

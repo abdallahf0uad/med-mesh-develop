@@ -20,6 +20,7 @@ import { useDatabase } from '../../hooks/useDatabase';
 import { useAuth } from '../../context/AuthContext';
 import { scaleSize, useResponsive } from '../../utils/responsive';
 import { parseDateOfBirth, toIsoDateString } from '../../utils/dates';
+import { generateDeviceNumber } from '../../utils/deviceNumber';
 import {
   firstError,
   normalizeName,
@@ -216,8 +217,7 @@ export default function AddPatientScreen({ role }: AddPatientScreenProps) {
       // Reuse the existing device id when re-saving, so old records stay linked.
       const deviceId = isDoctor
         ? currentUser!.deviceId
-        : existingOwner?.deviceId ??
-          `patient-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+        : existingOwner?.deviceId ?? generateDeviceNumber();
 
       const patientData = {
         firstName,

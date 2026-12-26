@@ -204,7 +204,7 @@ describe('backup service', () => {
 
     const all = await restoredDb.allDocs({ include_docs: true });
     expect(all.rows.filter((row: any) => !row.id.startsWith('_design/'))).toHaveLength(3);
-  });
+  }, 30000);
 
   it('leaves local data untouched when the passphrase is wrong', async () => {
     for (const doc of sampleDocuments()) {

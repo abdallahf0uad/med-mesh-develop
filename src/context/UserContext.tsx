@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useDatabase } from './DatabaseContext';
 import { User } from '../database/types';
 import { PatientDocument } from '../database/types/pouchdb';
+import { generateDeviceNumber } from '../utils/deviceNumber';
 
 // Web-compatible UserRole type
 type UserRole = 'patient' | 'doctor';
@@ -71,7 +72,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setError(null);
 
       // Generate a unique device ID
-      const deviceId = `device_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const deviceId = generateDeviceNumber();
 
       const userData = {
         ...splitFullName(name),
